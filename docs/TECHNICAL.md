@@ -96,6 +96,13 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions: `sign-in` and `people` (add, reset_password, unlock, set_login, change_password).
 - Limit on the free plan: tries sent straight to Supabase, not through `sign-in`, are not counted; only Supabase's own request limit applies to them.
 
+### Android app (`mobile/`)
+- Expo SDK 58, React Native, TypeScript. `App.tsx` picks the screen; `src/screens/` holds them; `src/account.ts` talks to the server; `src/ui.tsx` holds colours and shared parts.
+- Built: sign in, set password, home. Checked on a phone with Expo Go; type check: `npm run typecheck`.
+- The session is kept on the phone, so the person stays signed in.
+- Still to do: separate locked and login-off screens, Admin screens.
+- Server functions still use Supabase's old-style keys, which are to be retired in early 2027.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.

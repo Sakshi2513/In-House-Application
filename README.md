@@ -5,14 +5,21 @@ Android app (Site worker, Supervisor, Admin) and web app (Accounts) on Supabase.
 ## Folders
 ```
 docs/                 technical document
+mobile/               Android app (Expo)
 supabase/functions/   server actions: sign-in and people
 supabase/migrations/  database: tables, rules, totals, access
 supabase/tests/       checks for the database and the sign-in rules
 ```
-Added only when their work starts, so no folder is ever empty: `mobile/` (Android app), `web/` (Accounts web app).
+`mobile/` is the Android app. `web/` (Accounts web app) is added when its work starts.
 
 - Never edit a migration file that has been applied to Supabase; add a new one.
 - The tests add sample data. Run them only on a throwaway database, never on the live one.
+
+## Running the app
+Copy `mobile/.env.example` to `mobile/.env` and fill it in. Then, with Expo Go on an Android phone on the same Wi-Fi:
+```powershell
+Set-Location mobile; npm install; npx expo start
+```
 
 ## Testing the database
 Needs Docker Desktop. This builds a temporary database, runs the checks and removes it.
