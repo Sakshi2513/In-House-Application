@@ -22,41 +22,41 @@ create table journeys (
   journey_date date not null,
   vehicle_type vehicle_type not null,
   vehicle_id uuid,
-  entry_mode entry_mode not null default 'tracked',
   from_label text not null,
   to_label text not null,
-  started_at timestamptz not null,
-  start_location extensions.geography(Point,4326),
+  -- start: server time, phone time, position and a live camera photo
+  started_at timestamptz not null default now(),
+  start_device_time timestamptz not null,
+  start_location extensions.geography(Point,4326) not null,
+  start_accuracy_m integer not null,
+  start_place text,
+  start_photo_file_id uuid not null,
+  -- end: the same again
   ended_at timestamptz,
+  end_device_time timestamptz,
   end_location extensions.geography(Point,4326),
-  auto_ended_at timestamptz,
+  end_accuracy_m integer,
+  end_place text,
+  end_photo_file_id uuid,
+  -- road distance from start to end, set by the server
   distance_km numeric(8,2),
-  map_distance_km numeric(8,2),
-  route_polyline text,
+  distance_error text,
+  distance_filled_by uuid,
   ta_rate numeric(6,2),
   fare_amount numeric(10,2),
   fare_file_id uuid,
+  toll_amount numeric(10,2) not null default 0,
   amount numeric(10,2),
   approved_amount numeric(10,2),
   claim_status claim_status not null default 'submitted',
   reject_reason text,
+  closed_by uuid,
+  close_reason text,
   payroll_line_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 alter table journeys enable row level security;
-
--- Read: own, supervisor, Admin. Write: own phone adds; never changed.
-create table journey_points (
-  id uuid primary key default gen_random_uuid(),
-  journey_id uuid not null,
-  location extensions.geography(Point,4326) not null,
-  accuracy_m numeric(8,1),
-  is_mocked boolean not null default false,
-  recorded_at timestamptz not null,
-  created_at timestamptz not null default now()
-);
-alter table journey_points enable row level security;
 
 -- Read: same as the journey. Write: own.
 create table journey_companions (
@@ -68,33 +68,6 @@ create table journey_companions (
   updated_at timestamptz not null default now()
 );
 alter table journey_companions enable row level security;
-
--- Read: same as the journey. Write: own.
-create table journey_tolls (
-  id uuid primary key default gen_random_uuid(),
-  journey_id uuid not null,
-  amount numeric(10,2) not null,
-  receipt_file_id uuid not null,
-  paid_at timestamptz not null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-alter table journey_tolls enable row level security;
-
--- Read: same as the journey. Write: own adds; supervisor decides.
-create table journey_issues (
-  id uuid primary key default gen_random_uuid(),
-  journey_id uuid not null unique,
-  reason text not null,
-  note text,
-  claimed_distance_km numeric(8,2) not null,
-  status request_status not null default 'pending',
-  decided_by uuid,
-  decided_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-alter table journey_issues enable row level security;
 
 -- Read: own, Accounts, Admin. Write: field staff and Accounts add.
 create table fuel_entries (

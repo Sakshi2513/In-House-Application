@@ -8,6 +8,14 @@ Android app (Site worker, Supervisor, Admin) and web app (Accounts) on Supabase.
 
 The mobile and web app folders are added when their work starts.
 
+## Testing the database
+Needs Docker Desktop. This builds a temporary database, runs the checks and removes it.
+```powershell
+docker desktop start
+& "C:\Program Files\Git\bin\bash.exe" supabase/tests/run.sh
+docker desktop stop
+```
+
 ## Status
 Stage 0. Database written; every table is locked (row level security on, no access rules yet).
 The mobile and web apps are not started.

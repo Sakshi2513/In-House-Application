@@ -21,8 +21,10 @@ alter table material_issues add check (quantity > 0);
 alter table material_returns add check (quantity > 0);
 alter table purchases add check (amount > 0), add check (bill_file_id is not null or no_bill_reason is not null);
 alter table vehicles add check (ownership <> 'own' or owner_user_id is not null);
-alter table journeys add check (amount >= 0);
-alter table journey_tolls add check (amount > 0);
+alter table journeys add check (amount >= 0), add check (toll_amount between 0 and 5000),
+  add check (ended_at is null or closed_by is not null or num_nulls(end_device_time, end_location, end_accuracy_m, end_photo_file_id) = 0),
+  add check (closed_by is null or close_reason is not null),
+  add check (claim_status not in ('approved', 'paid') or (ended_at is not null and (vehicle_type = 'hired' or coalesce(distance_km, 0) > 0)));
 alter table fuel_entries add check (litres > 0 and amount > 0);
 alter table float_requests add check (amount > 0);
 alter table float_transactions add check (amount > 0), add check (scope is distinct from 'job' or job_id is not null),
@@ -156,7 +158,7 @@ create trigger invoice_frozen before update or delete on invoices for each row e
 create function t_add_only() returns trigger language plpgsql security definer set search_path = public as $$
 declare k text; may text[] := coalesce(tg_argv, '{}');
 begin
-  if tg_op = 'DELETE' then perform fail(tg_table_name || ' is add-only'); end if;
+  if tg_op in ('DELETE', 'TRUNCATE') then perform fail(tg_table_name || ' is add-only'); end if;
   if to_jsonb(new) - may <> to_jsonb(old) - may then perform fail(tg_table_name || ' is add-only'); end if;
   foreach k in array may loop
     if to_jsonb(old) ->> k is not null and to_jsonb(old) ->> k is distinct from to_jsonb(new) ->> k then perform fail(tg_table_name || '.' || k || ' is already set'); end if;
@@ -170,24 +172,99 @@ create trigger add_only before update or delete on audit_log for each row execut
 create trigger add_only before update or delete on approvals for each row execute function t_add_only();
 create trigger add_only before update or delete on attendance_edits for each row execute function t_add_only();
 create trigger add_only before update or delete on job_status_events for each row execute function t_add_only();
-create trigger add_only before update or delete on journey_points for each row execute function t_add_only();
+do $$
+declare t text;
+begin
+  foreach t in array array['float_transactions', 'office_cash_entries', 'card_transactions', 'audit_log', 'approvals', 'attendance_edits', 'job_status_events', 'journeys']
+  loop execute format('create trigger no_truncate before truncate on %I for each statement execute function t_add_only()', t); end loop;
+end $$;
+
+-- approved figures stay as approved; the columns named second may still move
+create function t_frozen() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if to_jsonb(old) ->> 'status' = any (tg_argv[0]::text[]) then return coalesce(new, old); end if;
+  if tg_op = 'DELETE' then perform fail(tg_table_name || ': approved record cannot be deleted'); end if;
+  if to_jsonb(new) - tg_argv[1]::text[] <> to_jsonb(old) - tg_argv[1]::text[] then perform fail(tg_table_name || ': approved record cannot be edited'); end if;
+  return new;
+end $$;
+create trigger frozen before update or delete on supplier_bills for each row execute function t_frozen('{pending,sent_back}', '{status,delivery_note_file_id,updated_at}');
+create trigger frozen before update or delete on company_expenses for each row execute function t_frozen('{pending,sent_back}', '{status,updated_at}');
+create trigger frozen before update or delete on purchases for each row execute function t_frozen('{pending,sent_back}', '{status,duplicate_of_id,updated_at}');
+create trigger frozen before update or delete on advances for each row execute function t_frozen('{pending}', '{status,updated_at}');
+create trigger frozen before update or delete on expense_claims for each row execute function t_frozen('{submitted,rejected}', '{status,payroll_line_id,paid_on,pay_mode,updated_at}');
+
+-- lines follow their parent: once it is issued or approved they cannot change
+create function t_lines() returns trigger language plpgsql security definer set search_path = public as $$
+declare id text; st text;
+begin
+  foreach id in array array[case when tg_op <> 'INSERT' then to_jsonb(old) ->> tg_argv[1] end, case when tg_op <> 'DELETE' then to_jsonb(new) ->> tg_argv[1] end] loop
+    if id is null then continue; end if;
+    execute tg_argv[0] into st using id::uuid;
+    if not st = any (tg_argv[2]::text[]) then perform fail(tg_table_name || ' is closed for changes'); end if;
+  end loop;
+  return coalesce(new, old);
+end $$;
+create trigger lines before insert or update or delete on invoice_items for each row execute function t_lines(
+  'select status::text from invoices where id = $1 for no key update', 'invoice_id', '{draft}');
+create trigger lines before insert or update or delete on supplier_bill_items for each row execute function t_lines(
+  'select status::text from supplier_bills where id = $1 for no key update', 'supplier_bill_id', '{pending,sent_back}');
+create trigger lines before insert or update or delete on payroll_lines for each row execute function t_lines(
+  'select status::text from payroll_runs where id = $1 for no key update', 'payroll_run_id', '{draft,sent_back}');
+create trigger lines before insert or update or delete on payroll_line_items for each row execute function t_lines(
+  'select r.status::text from payroll_lines l join payroll_runs r on r.id = l.payroll_run_id where l.id = $1 for no key update of r', 'payroll_line_id', '{draft,sent_back}');
+
+-- a journey is never deleted; after it ends only the decision, a missing distance and payment can be filled in
+create function t_journey() returns trigger language plpgsql security definer set search_path = public as $$
+declare may text[] := '{claim_status,reject_reason,approved_amount,payroll_line_id,updated_at}';
+begin
+  if tg_op = 'DELETE' then perform fail('journeys cannot be deleted'); end if;
+  if old.ended_at is null then return new; end if;
+  if old.claim_status = 'paid' then perform fail('paid journeys cannot be changed'); end if;
+  if old.claim_status = 'submitted' then may := may || '{toll_amount}'::text[]; end if;
+  if old.distance_km is null then may := may || '{distance_km,distance_error,distance_filled_by,amount}'::text[]; end if;
+  if to_jsonb(new) - may <> to_jsonb(old) - may then perform fail('a finished journey cannot be changed'); end if;
+  return new;
+end $$;
+create trigger guard before update or delete on journeys for each row execute function t_journey();
+
+-- reasons to look closely at a journey before approving it
+create function journey_flags(j journeys) returns text[] language sql stable set search_path = public, extensions as $$
+  with previous as (
+    select p.ended_at, p.end_location from journeys p
+    where p.user_id = j.user_id and p.id <> j.id and p.end_location is not null and p.ended_at <= j.started_at
+    order by p.ended_at desc limit 1
+  )
+  select array_remove(array[
+    case when greatest(j.start_accuracy_m, coalesce(j.end_accuracy_m, 0)) > 100 then 'weak_gps' end,
+    case when abs(extract(epoch from j.started_at - j.start_device_time)) > 600
+           or abs(extract(epoch from j.ended_at - j.end_device_time)) > 600 then 'late_or_wrong_clock' end,
+    case when j.ended_at is not null and j.distance_km < 0.2 then 'almost_no_movement' end,
+    case when j.distance_km > 1 and j.distance_km / greatest(extract(epoch from j.ended_at - j.started_at) / 3600, 0.001) > 80 then 'too_fast' end,
+    case when exists (select 1 from previous p where st_distance(p.end_location, j.start_location) > 1000
+           and st_distance(p.end_location, j.start_location) / 1000 / greatest(extract(epoch from j.started_at - p.ended_at) / 3600, 0.001) > 80)
+         then 'location_jump' end,
+    case when j.ended_at is null and now() - j.started_at > interval '12 hours' then 'left_open' end,
+    case when extract(hour from j.started_at at time zone 'Asia/Kolkata') not between 6 and 21 then 'night_start' end
+  ], null)
+$$;
 
 -- a locked month: no new rows, no deletes, no change to dates or amounts (status and payment marks may move)
-create function t_lock() returns trigger language plpgsql security definer set search_path = public as $$
+create function t_lock() returns trigger language plpgsql security definer set search_path = public set timezone = 'Asia/Kolkata' as $$
 declare c text := tg_argv[0]; d date; k text;
 begin
   if tg_op <> 'INSERT' then
     d := (to_jsonb(old) ->> c)::date;
     if exists (select 1 from period_locks where month = date_trunc('month', d)) then
       if tg_op = 'DELETE' then perform fail('month is locked'); end if;
-      for k in select unnest(array[c, 'amount', 'approved_amount', 'taxable_amount', 'gst_amount', 'total_amount', 'hours_worked', 'overtime_hours', 'quantity']) loop
+      for k in select unnest(array[c, 'amount', 'approved_amount', 'taxable_amount', 'gst_amount', 'total_amount', 'hours_worked', 'overtime_hours', 'quantity',
+        'rate', 'tds_amount', 'fare_amount', 'toll_amount', 'litres', 'cost', 'monthly_recovery']) loop
         if to_jsonb(old) ->> k is distinct from to_jsonb(new) ->> k then perform fail('month is locked'); end if;
       end loop;
     end if;
   end if;
   if tg_op <> 'DELETE' then
     d := (to_jsonb(new) ->> c)::date;
-    if (tg_op = 'INSERT' or d <> (to_jsonb(old) ->> c)::date) and exists (select 1 from period_locks where month = date_trunc('month', d)) then perform fail('month is locked'); end if;
+    if (tg_op = 'INSERT' or d is distinct from (to_jsonb(old) ->> c)::date) and exists (select 1 from period_locks where month = date_trunc('month', d)) then perform fail('month is locked'); end if;
   end if;
   return coalesce(new, old);
 end $$;
@@ -197,7 +274,8 @@ begin
   for r in select * from (values ('attendance', 'work_date'), ('day_records', 'work_date'), ('outsourced_attendance', 'work_date'), ('journeys', 'journey_date'),
     ('float_transactions', 'txn_date'), ('card_transactions', 'txn_date'), ('office_cash_entries', 'entry_date'), ('company_expenses', 'paid_on'),
     ('expense_claims', 'expense_date'), ('fuel_entries', 'entry_date'), ('vehicle_services', 'service_date'), ('invoices', 'invoice_date'),
-    ('client_payments', 'received_on'), ('credit_notes', 'note_date'), ('supplier_bills', 'bill_date'), ('supplier_payments', 'paid_on'), ('stock_movements', 'moved_at')) v(t, c)
+    ('client_payments', 'received_on'), ('credit_notes', 'note_date'), ('supplier_bills', 'bill_date'), ('supplier_payments', 'paid_on'), ('stock_movements', 'moved_at'),
+    ('purchases', 'created_at'), ('outsourced_payments', 'paid_at'), ('salary_payments', 'paid_on'), ('advances', 'given_on')) v(t, c)
   loop execute format('create trigger month_lock before insert or update or delete on %I for each row execute function t_lock(%L)', r.t, r.c); end loop;
 end $$;
 
@@ -213,6 +291,14 @@ create trigger steps before update on float_requests for each row execute functi
 create trigger steps before update on leave_requests for each row execute function t_steps('status', 'pending>approved', 'pending>rejected');
 create trigger steps before update on expense_claims for each row execute function t_steps('status', 'submitted>approved', 'submitted>rejected', 'approved>paid', 'rejected>submitted');
 create trigger steps before update on payroll_runs for each row execute function t_steps('status', 'draft>waiting_approval', 'waiting_approval>sent_back', 'sent_back>waiting_approval', 'waiting_approval>approved', 'approved>paid', 'paid>closed');
+
+create trigger steps before update on invoices for each row execute function t_steps('status', 'draft>issued', 'draft>cancelled', 'issued>cancelled');
+create trigger steps before update on supplier_bills for each row execute function t_steps('status', 'pending>approved', 'pending>sent_back', 'sent_back>pending',
+  'approved>part_paid', 'approved>paid', 'part_paid>paid', 'part_paid>approved', 'paid>part_paid', 'paid>approved');
+create trigger steps before update on company_expenses for each row execute function t_steps('status', 'pending>approved', 'pending>sent_back', 'sent_back>pending');
+create trigger steps before update on purchases for each row execute function t_steps('status', 'pending>approved', 'pending>sent_back', 'sent_back>pending');
+create trigger steps before update on advances for each row execute function t_steps('status', 'pending>approved', 'pending>rejected', 'approved>open', 'open>closed');
+create trigger steps before update on journeys for each row execute function t_steps('claim_status', 'submitted>approved', 'submitted>rejected', 'approved>rejected', 'rejected>approved', 'approved>paid');
 
 -- nobody approves their own record, also through the approvals table
 create function t_no_self() returns trigger language plpgsql security definer set search_path = public as $$
@@ -250,6 +336,16 @@ begin
     'expense_claims', 'advances', 'payroll_runs', 'payroll_lines', 'salary_payments', 'invoices', 'client_payments', 'supplier_bills', 'supplier_payments', 'bank_accounts',
     'profiles', 'journeys', 'purchases', 'outsourced_payments', 'payment_allocations', 'credit_notes', 'opening_balances', 'float_limits', 'float_handovers', 'advance_recoveries', 'payroll_line_items', 'period_locks']
   loop execute format('create trigger audit after insert or update or delete on %I for each row execute function t_audit()', t); end loop;
+end $$;
+
+-- updated_at keeps itself
+create function t_touch() returns trigger language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
+do $$
+declare t text;
+begin
+  for t in select c.table_name from information_schema.columns c join pg_tables p on p.schemaname = c.table_schema and p.tablename = c.table_name
+    where c.table_schema = 'public' and c.column_name = 'updated_at'
+  loop execute format('create trigger touch before update on %I for each row execute function t_touch()', t); end loop;
 end $$;
 
 -- gapless numbering

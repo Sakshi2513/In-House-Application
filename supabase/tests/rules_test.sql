@@ -54,13 +54,25 @@ insert into opening_balances(kind, supplier_id, amount, as_on, entered_by) value
 insert into vehicles(id, reg_number, name, ownership) values (u(800), 'MH 12 AB 4521', 'Tempo', 'company');
 insert into fuel_entries(vehicle_id, user_id, entry_date, litres, amount, odometer_km, pay_mode, bill_file_id) values (u(800), u(3), '2026-12-12', 21, 2000, 42180, 'cash', u(100));
 insert into number_series(kind, financial_year, prefix, next_number) values ('invoice', '2026-27', 'INV-', 119);
-insert into tool_loans(tool_id, user_id, issued_on, issued_by) select id, u(4), '2026-12-12', u(1) from (select u(900) as id) x, lateral (select 1) y where false;
 insert into tools(id, tool_code, name, value) values (u(900), 'T-01', 'Tile cutter', 2400);
 insert into tool_loans(tool_id, user_id, issued_on, issued_by) values (u(900), u(4), '2026-12-12', u(1));
 insert into float_requests(id, float_account_id, amount, reason) values (u(504), u(500), 5000, 'Material');
 insert into leave_requests(id, user_id, leave_type, from_date, to_date, reason) values (u(950), u(4), 'leave', '2026-12-22', '2026-12-23', 'Family');
-insert into journeys(id, user_id, job_id, journey_date, vehicle_type, from_label, to_label, started_at, amount, approved_amount, claim_status)
- values (u(960), u(4), u(203), '2026-12-16', 'own_scooter', 'Home', 'Job 104', '2026-12-16 08:30+05:30', 79, 79, 'approved');
+insert into journeys(id, user_id, job_id, journey_date, vehicle_type, from_label, to_label, started_at, start_device_time, start_location, start_accuracy_m, start_photo_file_id,
+  ended_at, end_device_time, end_location, end_accuracy_m, end_photo_file_id, distance_km, ta_rate, amount, approved_amount, claim_status)
+ values (u(960), u(4), u(203), '2026-12-16', 'own_scooter', 'Home', 'Job 104', '2026-12-16 08:30+05:30', '2026-12-16 08:30+05:30', 'POINT(73.93 18.50)', 12, u(100),
+  '2026-12-16 09:30+05:30', '2026-12-16 09:30+05:30', 'POINT(73.90 18.55)', 15, u(100), 24.31, 3.25, 79, 79, 'approved'),
+ (u(962), u(5), null, '2026-12-16', 'own_bike', 'Home', 'Shop', '2026-12-16 10:00+05:30', '2026-12-16 10:00+05:30', 'POINT(73.93 18.50)', 12, u(100),
+  '2026-12-16 10:05+05:30', '2026-12-16 10:05+05:30', 'POINT(73.93 18.50)', 12, u(100), 0, 3.25, 0, null, 'submitted');
+insert into journeys(id, user_id, journey_date, vehicle_type, from_label, to_label, started_at, start_device_time, start_location, start_accuracy_m, start_photo_file_id)
+ values (u(961), u(5), '2026-12-17', 'own_bike', 'Home', 'Shop', '2026-12-17 09:00+05:30', '2026-12-17 09:00+05:30', 'POINT(73.93 18.50)', 12, u(100));
+
+-- November salary, approved
+insert into payroll_runs(id, month, run_by, run_at) values (u(970), '2026-11-01', u(2), now());
+insert into payroll_lines(id, payroll_run_id, user_id, pay_rate_id, days_worked, gross_amount, deduction_amount, net_amount)
+ select u(971), u(970), u(4), id, 26, 18200, 0, 18200 from pay_rates;
+update payroll_runs set status = 'waiting_approval' where id = u(970);
+update payroll_runs set status = 'approved', approved_by = u(1) where id = u(970);
 
 \echo '== totals compared with the screens'
 select 'stock left' as what, quantity::text as got, '48' as expected from v_stock_on_hand
@@ -95,7 +107,7 @@ select from (values
  (try('spend float with no bill and no reason', $q$insert into float_transactions(float_account_id, kind, amount, entered_by, txn_date) values (u(500), 'spent', 50, u(3), '2026-12-17')$q$)),
  (try('approve the same float request twice over', $q$do $d$ begin update float_requests set status = 'rejected' where id = u(504); update float_requests set status = 'approved' where id = u(504); end $d$$q$)),
  (try('approve own leave', $q$update leave_requests set status = 'approved', decided_by = u(4) where id = u(950)$q$)),
- (try('accounts approves own supplier bill', $q$update supplier_bills set approved_by = u(2) where id = u(701)$q$)),
+ (try('accounts approves own supplier bill', $q$insert into supplier_bills(supplier_id, bill_number, bill_date, taxable_amount, gst_amount, total_amount, bill_file_id, entered_by, approved_by) values (u(700), 'ST-9', '2026-12-18', 1, 0, 1, u(100), u(2), u(2))$q$)),
  (try('same supplier bill entered twice', $q$insert into supplier_bills(supplier_id, bill_number, bill_date, taxable_amount, gst_amount, total_amount, bill_file_id, entered_by) values (u(700), 'ST-2291', '2026-12-18', 1, 0, 1, u(100), u(2))$q$)),
  (try('pay a supplier more than the bill', $q$insert into supplier_payments(supplier_id, supplier_bill_id, amount, paid_on, pay_mode, recorded_by) values (u(700), u(701), 20000, '2026-12-18', 'bank', u(2))$q$)),
  (try('pay more than the opening dues', $q$insert into supplier_payments(supplier_id, amount, paid_on, pay_mode, recorded_by) values (u(700), 1500, '2026-12-18', 'bank', u(2))$q$)),
@@ -114,7 +126,18 @@ select from (values
  (try('change the audit log', $q$update audit_log set action = 'x'$q$)),
  (try('delete from the audit log', $q$delete from audit_log$q$)),
  (try('worker approves own journey', $q$insert into approvals(journey_id, step, decision, decided_by) values (u(960), 'supervisor', 'approved', u(4))$q$)),
- (try('supervisor approves own float request', $q$update float_requests set status = 'approved', decided_by = u(3) where id = u(504)$q$))
+ (try('supervisor approves own float request', $q$update float_requests set status = 'approved', decided_by = u(3) where id = u(504)$q$)),
+ (try('set an issued invoice back to draft', $q$update invoices set status = 'draft' where id = u(600)$q$)),
+ (try('add a line to an issued invoice', $q$insert into invoice_items(invoice_id, line_no, description, sac_code, quantity, rate, taxable_amount, gst_percent) values (u(600), 1, 'x', '9954', 1, 1, 1, 18)$q$)),
+ (try('change an approved supplier bill', $q$update supplier_bills set total_amount = 1, taxable_amount = 1, gst_amount = 0 where id = u(701)$q$)),
+ (try('move an approved bill back to pending', $q$update supplier_bills set status = 'pending' where id = u(701)$q$)),
+ (try('change an approved salary', $q$update payroll_lines set net_amount = 99999 where id = u(971)$q$)),
+ (try('add to an approved salary', $q$insert into payroll_line_items(payroll_line_id, kind, head, label, amount) values (u(971), 'earning', 'bonus', 'Bonus', 500)$q$)),
+ (try('change a finished journey', $q$update journeys set distance_km = 99 where id = u(960)$q$)),
+ (try('delete a journey', $q$delete from journeys where id = u(962)$q$)),
+ (try('start a second journey while one is open', $q$insert into journeys(user_id, journey_date, vehicle_type, from_label, to_label, start_device_time, start_location, start_accuracy_m, start_photo_file_id) values (u(5), '2026-12-17', 'own_bike', 'a', 'b', now(), 'POINT(73 18)', 5, u(100))$q$)),
+ (try('approve a journey of 0 km', $q$update journeys set claim_status = 'approved' where id = u(962)$q$)),
+ (try('empty the audit log', $q$truncate audit_log$q$))
 ) v(x);
 
 -- lock December and try again
@@ -123,10 +146,17 @@ select from (values
  (try('new attendance in a locked month', $q$insert into attendance(user_id, work_date) values (u(5), '2026-12-20')$q$)),
  (try('change hours in a locked month', $q$update attendance set hours_worked = 5 where id = u(300)$q$)),
  (try('move an entry out of a locked month', $q$update journeys set journey_date = '2027-01-02' where id = u(960)$q$)),
- (try('delete an expense-month journey', $q$delete from journeys where id = u(960)$q$))
+ (try('delete an expense-month journey', $q$delete from journeys where id = u(960)$q$)),
+ (try('add an advance in a locked month', $q$insert into advances(user_id, kind, amount, monthly_recovery, given_on, entered_by) values (u(4), 'advance', 100, 100, '2026-12-20', u(2))$q$)),
+ (try('pay salary dated in a locked month', $q$insert into salary_payments(payroll_line_id, amount, pay_mode, paid_on, status) values (u(971), 100, 'bank', '2026-12-20', 'paid')$q$)),
+ (try('change TDS in a locked month', $q$update client_payments set tds_amount = 5 where id = u(601)$q$)),
+ (try('stock entry late on 31 December', $q$insert into stock_movements(item_id, kind, quantity, moved_by, moved_at) values (u(400), 'added', 1, u(1), '2026-12-31 23:00+05:30')$q$))
 ) v(x);
 
 \echo '== things that must still work'
+-- 12:30 at night on 1 January belongs to January, not to locked December
+insert into stock_movements(item_id, kind, quantity, moved_by, moved_at) values (u(400), 'added', 1, u(1), '2027-01-01 00:30+05:30');
+select 'journey warnings' as what, journey_flags(j)::text as got, '{almost_no_movement}' as expected from journeys j where id = u(962);
 -- the supervisor confirms float after the month is locked; a locked bill can still be marked part paid
 update float_transactions set received_at = now() where id = u(503);
 update supplier_bills set status = 'part_paid' where id = u(701);
@@ -147,3 +177,4 @@ reset role;
 \echo '== attempts to break the rules'
 select count(*) as attempts, count(*) filter (where refused) as refused from results;
 select attempt, refused, reason from results order by n;
+select case when bool_and(refused) then 'RULES PASSED' else 'RULES FAILED' end as result from results;

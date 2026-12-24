@@ -2,6 +2,9 @@
 
 create extension if not exists postgis with schema extensions;
 
+-- dates and month ends follow India time
+do $$ begin execute format('alter database %I set timezone to %L', current_database(), 'Asia/Kolkata'); end $$;
+
 create type user_role as enum ('worker', 'supervisor', 'admin', 'accounts');
 create type change_field as enum ('mobile', 'bank', 'photo', 'emergency_contact');
 create type request_status as enum ('pending', 'approved', 'rejected');
@@ -20,7 +23,6 @@ create type handover_status as enum ('pending', 'confirmed', 'declined');
 create type extra_status as enum ('sent_to_admin', 'approved', 'declined');
 create type vehicle_type as enum ('own_scooter', 'own_bike', 'company', 'hired');
 create type vehicle_owner as enum ('company', 'own', 'hired');
-create type entry_mode as enum ('tracked', 'typed');
 create type pay_mode as enum ('cash', 'bank', 'upi', 'card');
 create type stock_move as enum ('opening', 'added', 'issued', 'returned', 'damaged', 'correction');
 create type material_back as enum ('return', 'leftover', 'damaged');

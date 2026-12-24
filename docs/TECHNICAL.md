@@ -41,7 +41,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | 8 | Go live | Not started |
 
 ## 4. Database
-The files in `supabase/migrations` are the source of truth. They create 99 tables, 46 choice lists and 13 totals (views).
+The files in `supabase/migrations` are the source of truth. They create 96 tables, 45 choice lists and 13 totals (views).
 
 | Group | Tables |
 |---|---|
@@ -50,7 +50,7 @@ The files in `supabase/migrations` are the source of truth. They create 99 table
 | Clients and jobs | 14 |
 | Attendance and site work | 10 |
 | Material and tools | 8 |
-| Travel and vehicles | 8 |
+| Travel and vehicles | 5 |
 | Float, cash and expenses | 11 |
 | Outsourced labour | 4 |
 | Salary | 8 |
@@ -62,9 +62,21 @@ The files in `supabase/migrations` are the source of truth. They create 99 table
 - Money is stored as exact decimals, and times with their time zone.
 - Money records are add-only; mistakes are fixed by a reversal entry.
 - A locked month refuses new entries, deletes and changes to dates or amounts.
+- Issued invoices and approved bills, expenses, purchases, advances and salary figures cannot be changed.
+- Dates and month ends follow India time.
 - Changes to money, attendance and pay rates are written to an audit log.
 - Statuses move only along allowed steps, and nobody approves their own request.
 - Invoice and credit note numbers have no gaps or repeats.
+
+### Journeys
+Same logic as the route verification project:
+- Location and a live camera photo at the start and at the end only. The route in between is not recorded.
+- The server sets the time and takes the road distance from Ola Maps; nobody types kilometres.
+- The toll is an amount. One journey can be open per person, and journeys are never deleted.
+- After the end only the decision, a missing distance and payment can be filled in. A journey of 0 km cannot be approved.
+- `journey_flags` warns about weak GPS, wrong phone clock, almost no movement, impossible speed or jump, left open over 12 hours, and night starts.
+
+The database part is written. The server actions and screens are built in the worker and supervisor stages.
 
 ### Designed but not built
 - Access rules for each role.
@@ -73,12 +85,12 @@ The files in `supabase/migrations` are the source of truth. They create 99 table
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-The rule tests in `supabase/tests` passed on a throwaway PostgreSQL 17 database: totals matched sample figures, 34 attempts to break the rules were refused, and simultaneous entries behaved correctly. They have not been run on Supabase.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all attempts to break the rules were refused, and simultaneous entries behaved correctly. Nothing has been run on Supabase.
 
 ## 5. Open points
 | Point | Detail |
 |---|---|
-| Journey design | The built route verification logic checks only the start and end of a journey. The database and screens still record the whole route. Change awaiting approval. |
+| Journey screens | The Figma screens and flow still say the whole route is recorded. They, and the schema PDF, need updating. |
 | Accounts rules | Salary and tax rules need confirmation from the Accounts team. |
 | Inspection app | Its API document is needed. |
 | Sign-up and passwords | `supabase/config.jsonc` has the default sign-up and password settings; tighten them in Stage 1. |
