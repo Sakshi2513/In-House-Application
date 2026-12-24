@@ -85,7 +85,7 @@ The database part is written. The server actions and screens are built in the wo
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all attempts to break the rules were refused, and simultaneous entries behaved correctly. Nothing has been run on Supabase.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all attempts to break the rules were refused, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

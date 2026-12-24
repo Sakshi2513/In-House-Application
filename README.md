@@ -17,7 +17,7 @@ docker desktop stop
 ```
 
 ## Status
-Stage 0. Database written; every table is locked (row level security on, no access rules yet).
+Stage 0. Database tables are in the test Supabase project; every table is locked (row level security on, no access rules yet).
 The mobile and web apps are not started.
 
 ## Saving work
