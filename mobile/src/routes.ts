@@ -9,6 +9,9 @@ export type Routes = {
   Jobs: undefined
   Job: { id: string }
   Team: { jobId: string }
+  Journeys: undefined
+  StartJourney: undefined
+  Review: undefined
   WorkDone: { visitId: string; workType: string }
   Problem: { visitId: string }
   NewJob: undefined

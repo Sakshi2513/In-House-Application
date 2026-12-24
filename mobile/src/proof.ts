@@ -27,3 +27,13 @@ export async function takeProof(userId: string, side: 'front' | 'back') {
 }
 
 export type Proof = NonNullable<Awaited<ReturnType<typeof takeProof>>>
+
+// Links to stored photos that work for one hour, by path.
+export async function photoLinks(paths: string[]) {
+  const links: Record<string, string> = {}
+  if (!paths.length) return links
+  const { data, error } = await supabase.storage.from('proofs').createSignedUrls(paths, 3600)
+  if (error) throw new Error('Could not load the photos. Check the internet and try again.')
+  for (const file of data) if (file.path && file.signedUrl) links[file.path] = file.signedUrl
+  return links
+}

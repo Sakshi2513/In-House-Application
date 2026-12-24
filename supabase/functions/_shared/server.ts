@@ -19,6 +19,13 @@ export const db = client('SUPABASE_SECRET_KEYS')
 // A fresh public client for each sign-in, so one person's session never leaks into another request.
 export const publicClient = () => client('SUPABASE_PUBLISHABLE_KEYS')
 
+// acts with the caller's own sign-in, so the access rules apply to them
+export const asCaller = (req: Request) =>
+  createClient(Deno.env.get('SUPABASE_URL')!, JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  })
+
 export const BAN_OFF = 'none'
 export const BAN_LOCKED = '15m'
 export const BAN_SWITCHED_OFF = '876000h'

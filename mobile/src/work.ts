@@ -1,6 +1,6 @@
 // Work done and problems at a site.
 import { ask } from './jobs'
-import type { Proof } from './proof'
+import { photoLinks, type Proof } from './proof'
 import { supabase } from './supabase'
 
 export type WorkStatus = 'finished' | 'partly' | 'blocked'
@@ -33,11 +33,5 @@ export async function loadSiteRecords(jobId: string) {
     ...v.work_logs.flatMap((w) => w.work_log_photos.map((p) => p.file?.path)),
     ...v.problems.map((p) => p.photo?.path),
   ]).filter((path): path is string => !!path)
-  const links: Record<string, string> = {}
-  if (paths.length) {
-    const { data, error } = await supabase.storage.from('proofs').createSignedUrls(paths, 3600)
-    if (error) throw new Error('Could not load the photos. Check the internet and try again.')
-    for (const file of data) if (file.path && file.signedUrl) links[file.path] = file.signedUrl
-  }
-  return { visits, links }
+  return { visits, links: await photoLinks(paths) }
 }

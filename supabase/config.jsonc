@@ -1,8 +1,9 @@
 {
-  // both check the caller themselves
+  // each checks the caller itself
   "functions": {
     "sign-in": { "verify_jwt": false },
-    "people": { "verify_jwt": false }
+    "people": { "verify_jwt": false },
+    "distance": { "verify_jwt": false }
   },
   "$schema": "https://supabase.com/schemas/config/v1.json",
   // For detailed configuration reference documentation, visit:

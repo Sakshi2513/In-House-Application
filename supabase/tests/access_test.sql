@@ -129,6 +129,49 @@ select from (values
  (expect('the day is ended and goes to the supervisor', 4, $q$select status || ' ' || (approving_supervisor_id = u(3))::text from attendance where work_date = current_date$q$, 'ended true'))
 ) v(x);
 
+-- journeys
+select from (values
+ (expect('traveller uploads j1.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/j1.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads j2.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/j2.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('a company vehicle is not built yet', 4, $q$select start_journey(null, 'company', 'T1', 'Site', u(4) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now())$q$, 'refused')),
+ (expect('worker starts a journey', 4, $q$select coalesce((select start_journey(null, 'own_bike', 'T1', 'Site', u(4) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now()))::text, '')$q$, '')),
+ (expect('only one open journey', 4, $q$select start_journey(null, 'own_bike', 'T1', 'Site', u(4) || '/j2.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now())$q$, 'refused')),
+ (expect('an app cannot write journeys itself', 4, $q$with x as (update journeys set distance_km = 500 returning 1) select count(*) from x$q$, 'refused')),
+ (expect('an app cannot set the distance', 4, $q$select set_journey_distance((select id from journeys where from_label = 'T1' and user_id = u(4)), 500, null)$q$, 'refused')),
+ (expect('worker ends the journey', 4, $q$select (end_journey(u(4) || '/j2.jpg', 100, 'x', 18.6, 73.9, 10, 'Kothrud', false, now()) is not null)::text$q$, 'true')),
+ (expect('the supervisor sees the journey', 3, $q$select count(*) from journeys where from_label = 'T1'$q$, '1')),
+ (expect('another supervisor does not see it', 6, $q$select count(*) from journeys where from_label = 'T1'$q$, '0')),
+ (expect('the ends are given for the distance', 4, $q$select count(*) from journey_ends((select id from journeys where from_label = 'T1' and user_id = u(4)))$q$, '1')),
+ (expect('another worker gets no ends', 5, $q$select count(*) from journey_ends((select id from journeys where from_label = 'T1' and user_id = u(4)))$q$, '0'))
+) v(x);
+-- the server function writes the distance
+select from (select set_journey_distance(id, 10, null) from journeys where from_label = 'T1') s;
+select from (values
+ (expect('fare is distance by rate', 4, $q$select amount from journeys where id = (select id from journeys where from_label = 'T1' and user_id = u(4))$q$, '32.50')),
+ (expect('worker adds a toll', 4, $q$select coalesce(set_toll((select id from journeys where from_label = 'T1' and user_id = u(4)), 40)::text, '')$q$, '')),
+ (expect('the total includes the toll', 4, $q$select amount from journeys where id = (select id from journeys where from_label = 'T1' and user_id = u(4))$q$, '72.50')),
+ (expect('nobody approves their own journey', 4, $q$select review_journey((select id from journeys where from_label = 'T1' and user_id = u(4)), true, null)$q$, 'refused')),
+ (expect('another supervisor cannot approve', 6, $q$select review_journey((select id from journeys where from_label = 'T1' and user_id = u(4)), true, null)$q$, 'refused')),
+ (expect('rejecting needs a reason', 3, $q$select review_journey((select id from journeys where from_label = 'T1' and user_id = u(4)), false, ' ')$q$, 'refused')),
+ (expect('supervisor approves', 3, $q$select coalesce(review_journey((select id from journeys where from_label = 'T1' and user_id = u(4)), true, null)::text, '')$q$, '')),
+ (expect('approved for the total', 4, $q$select claim_status || ' ' || approved_amount from journeys where from_label = 'T1'$q$, 'approved 72.50')),
+ (expect('no toll after approval', 4, $q$select set_toll((select id from journeys where from_label = 'T1' and user_id = u(4)), 0)$q$, 'refused')),
+ (expect('traveller uploads j1.jpg', 3, $q$with x as (insert into storage.objects values ('proofs', u(3) || '/j1.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads j2.jpg', 3, $q$with x as (insert into storage.objects values ('proofs', u(3) || '/j2.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('supervisor starts a journey', 3, $q$select coalesce((select start_journey(null, 'own_bike', 'T1', 'Site', u(3) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now()))::text, '')$q$, '')),
+ (expect('supervisor ends it', 3, $q$select (end_journey(u(3) || '/j2.jpg', 100, 'x', 18.6, 73.9, 10, 'Kothrud', false, now()) is not null)::text$q$, 'true'))
+) v(x);
+-- the server function writes the distance
+select from (select set_journey_distance(id, 10, null) from journeys where from_label = 'T1') s;
+select from (values
+ (expect('supervisor cannot approve own journey', 3, $q$select review_journey((select id from journeys where from_label = 'T1' and user_id = u(3)), true, null)$q$, 'refused')),
+ (expect('Admin approves the supervisors journey', 1, $q$select coalesce(review_journey((select id from journeys where from_label = 'T1' and user_id = u(3)), true, null)::text, '')$q$, '')),
+ (expect('traveller uploads j3.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/j3.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('worker starts another', 4, $q$select coalesce((select start_journey(null, 'own_bike', 'T1', 'Site', u(4) || '/j3.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now()))::text, '')$q$, '')),
+ (expect('supervisor closes a forgotten journey', 3, $q$select coalesce(close_journey((select id from journeys where user_id = u(4) and ended_at is null), 'Forgotten')::text, '')$q$, '')),
+ (expect('a closed journey pays nothing', 4, $q$select count(*) from journeys where close_reason = 'Forgotten' and claim_status = 'rejected' and amount is null$q$, '1'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);

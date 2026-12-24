@@ -6,7 +6,7 @@ Android app (Site worker, Supervisor, Admin) and web app (Accounts) on Supabase.
 ```
 docs/                 technical document
 mobile/               Android app (Expo)
-supabase/functions/   server actions: sign-in and people
+supabase/functions/   server actions: sign-in, people and journey distance
 supabase/migrations/  database: tables, rules, totals, access
 supabase/tests/       checks for the database and the sign-in rules
 ```

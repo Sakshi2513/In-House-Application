@@ -16,6 +16,9 @@ import { Home } from './src/screens/Home'
 import { Job } from './src/screens/jobs/Job'
 import { Jobs } from './src/screens/jobs/Jobs'
 import { Team } from './src/screens/jobs/Team'
+import { Journeys } from './src/screens/journeys/Journeys'
+import { Review } from './src/screens/journeys/Review'
+import { StartJourney } from './src/screens/journeys/StartJourney'
 import { SetPassword } from './src/screens/SetPassword'
 import { SignIn } from './src/screens/SignIn'
 import { Problem } from './src/screens/site/Problem'
@@ -54,6 +57,8 @@ export default function App() {
             </Stack.Screen>
             {me.role === 'worker' || me.role === 'supervisor' ? (
               <>
+                <Stack.Screen name="Journeys">{(props) => <Journeys {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="StartJourney" options={{ title: 'Start a journey' }}>{(props) => <StartJourney {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Problem" options={{ title: 'Report a problem' }}>{(props) => <Problem {...props} myId={me.id} />}</Stack.Screen>
               </>
@@ -63,6 +68,7 @@ export default function App() {
                 <Stack.Screen name="Jobs">{(props) => <Jobs {...props} canCreate={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Job" component={Job} />
                 <Stack.Screen name="Team">{(props) => <Team {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>
             ) : null}
             {me.role === 'admin' ? (

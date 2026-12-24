@@ -3,7 +3,7 @@ import { roleNames, signOut, type Me } from '../account'
 import { Button, colors, Screen } from '../ui'
 import { Today } from './Today'
 
-export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes') => void }) {
+export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes' | 'Journeys' | 'Review') => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const marksDay = me.role === 'worker' || me.role === 'supervisor'
   const next = {
@@ -16,6 +16,8 @@ export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unkno
   return (
     <Screen title={me.full_name} subtitle={`${roleNames[me.role]} · ${today}`}>
       {marksDay ? <Today userId={me.id} /> : null}
+      {marksDay ? <Button label="My journeys" quiet onPress={() => open('Journeys')} /> : null}
+      {me.role === 'supervisor' || me.role === 'admin' ? <Button label="Journeys to approve" quiet onPress={() => open('Review')} /> : null}
       {me.role === 'supervisor' ? <Button label="My jobs and teams" quiet onPress={() => open('Jobs')} /> : null}
       {me.role === 'admin' ? (
         <>
