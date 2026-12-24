@@ -1,0 +1,66 @@
+\set ON_ERROR_STOP on
+\pset footer off
+-- Runs after rules_test.sql and uses its people: 1 admin, 2 accounts, 3 and 6 supervisors, 4 and 5 workers of 3.
+
+-- a second supervisor's job, so that "not mine" can be checked
+insert into clients(id, name, phone) values (u(210), 'Mrs. Joshi', '9800000001');
+insert into client_sites(id, client_id, name, address) values (u(211), u(210), 'Joshi Flat', 'Baner');
+insert into jobs(id, job_code, sales_order_no, client_id, site_id, work_type_id, supervisor_id, source, job_value)
+ values (u(213), 'J-105', 'SO-23105', u(210), u(211), u(202), u(6), 'inspection_app', 1000);
+
+create table access_results(n serial, attempt text, expected text, got text);
+-- runs one statement as a person (0 = not signed in) and records its first value, or "refused"
+create function expect(p_what text, p_who int, p_sql text, p_want text) returns void language plpgsql as $$
+declare v text;
+begin
+  perform set_config('app.uid', case when p_who = 0 then '' else u(p_who)::text end, true);
+  execute 'set local role ' || case when p_who = 0 then 'anon' else 'authenticated' end;
+  begin
+    execute p_sql into v;
+  exception when insufficient_privilege or check_violation then
+    v := 'refused';
+  end;
+  reset role;
+  insert into access_results(attempt, expected, got) values (p_what, p_want, v);
+end $$;
+
+select from (values
+ (expect('Admin sees everyone', 1, 'select count(*) from profiles', '6')),
+ (expect('Accounts sees everyone', 2, 'select count(*) from profiles', '6')),
+ (expect('supervisor sees self and team', 3, 'select count(*) from profiles', '3')),
+ (expect('worker sees self and supervisor', 4, 'select count(*) from profiles', '2')),
+ (expect('other supervisor sees only self', 6, 'select count(*) from profiles', '1')),
+ (expect('worker changes own language', 4, $q$with x as (update profiles set language = 'mr' where id = u(4) returning 1) select count(*) from x$q$, '1')),
+ (expect('worker makes self Admin', 4, $q$with x as (update profiles set role = 'admin' where id = u(4) returning 1) select count(*) from x$q$, 'refused')),
+ (expect('worker renames a colleague', 4, $q$with x as (update profiles set full_name = 'x' where id = u(5) returning 1) select count(*) from x$q$, '0')),
+ (expect('Admin renames a worker', 1, $q$with x as (update profiles set full_name = 'Ravi P' where id = u(4) returning 1) select count(*) from x$q$, '1')),
+ (expect('assigned worker sees the job', 4, 'select count(*) from jobs', '1')),
+ (expect('unassigned worker sees no job', 5, 'select count(*) from jobs', '0')),
+ (expect('supervisor sees own job only', 3, 'select count(*) from jobs', '1')),
+ (expect('Accounts sees all jobs', 2, 'select count(*) from jobs', '2')),
+ (expect('worker sees no client record', 4, 'select count(*) from clients', '0')),
+ (expect('worker sees the site of the job', 4, 'select count(*) from client_sites', '1')),
+ (expect('supervisor sees own client', 3, 'select count(*) from clients', '1')),
+ (expect('Accounts adds a work type', 2, $q$with x as (insert into work_types(name, default_unit) values ('a', 'nos') returning 1) select count(*) from x$q$, 'refused')),
+ (expect('Admin adds a work type', 1, $q$with x as (insert into work_types(name, default_unit) values ('b', 'nos') returning 1) select count(*) from x$q$, '1')),
+ (expect('worker reads the audit log', 4, 'select count(*) from audit_log', '0')),
+ (expect('Admin reads the audit log', 1, 'select (count(*) > 0)::text from audit_log', 'true')),
+ (expect('a later-stage table is closed', 3, 'select count(*) from float_transactions', 'refused')),
+ (expect('supervisor assigns on another''s job', 6, $q$with x as (insert into job_assignments(job_id, worker_id, assigned_by, assigned_at) values (u(203), u(5), u(6), now()) returning 1) select count(*) from x$q$, 'refused')),
+ (expect('worker asks for own change', 4, $q$with x as (insert into change_requests(user_id, field, new_value) values (u(4), (enum_range(null::change_field))[1], '"x"') returning 1) select count(*) from x$q$, '1')),
+ (expect('worker asks for another person', 4, $q$with x as (insert into change_requests(user_id, field, new_value) values (u(5), (enum_range(null::change_field))[1], '"x"') returning 1) select count(*) from x$q$, 'refused')),
+ (expect('not signed in sees nothing', 0, 'select count(*) from company', 'refused'))
+) v(x);
+
+-- today supervisor 6 covers for supervisor 3; worker 5 is switched off
+insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
+update profiles set is_active = false where id = u(5);
+select from (values
+ (expect('cover sees the other jobs too', 6, 'select count(*) from jobs', '2')),
+ (expect('cover sees the other team too', 6, 'select count(*) from profiles', '3')),
+ (expect('switched-off person sees nothing', 5, 'select count(*) from profiles', '0'))
+) v(x);
+
+\echo '== who can see and change what'
+select attempt, expected, got from access_results order by n;
+select case when bool_and(expected is not distinct from got) then 'ACCESS PASSED' else 'ACCESS FAILED' end as result from access_results;

@@ -31,7 +31,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | Stage | Scope | Status |
 |---|---|---|
 | 0 | Project set-up, database review, database in a test Supabase project | Complete |
-| 1 | Sign-in and Admin basics | Not started |
+| 1 | Sign-in and Admin basics | In progress |
 | 2 | Site worker | Not started |
 | 3 | Supervisor | Not started |
 | 4 | Rest of Admin | Not started |
@@ -78,14 +78,24 @@ Same logic as the route verification project:
 
 The database part is written. The server actions and screens are built in the worker and supervisor stages.
 
+### Access rules (Stage 1)
+| Who | Can see | Can change |
+|---|---|---|
+| Admin | People, company set-up, clients, jobs, audit log | All of these |
+| Accounts | People, bank accounts, clients, jobs | Nothing in these |
+| Supervisor | Own team, own jobs and their clients; also those of a supervisor they cover | Who is assigned to own jobs |
+| Worker | Own record, own supervisor, assigned jobs and sites | Own language and notification setting, own change requests |
+
+A switched-off person sees nothing. Tables of later stages are closed. Server actions use the server key and are not limited by these rules.
+
 ### Designed but not built
-- Access rules for each role.
+- Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
 - Private file storage with links that expire.
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all attempts to break the rules were refused, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 28 access checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

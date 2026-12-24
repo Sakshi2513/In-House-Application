@@ -3,10 +3,15 @@
 Android app (Site worker, Supervisor, Admin) and web app (Accounts) on Supabase.
 
 ## Folders
-- `supabase/migrations` - the database, applied in file name order. Never edit a file that has been applied to Supabase; add a new one.
-- `supabase/tests` - checks for the database rules. They add sample data, so run them only on a throwaway PostgreSQL database with PostGIS, never on the live one.
+```
+docs/                 technical document
+supabase/migrations/  database: tables, rules, totals, access
+supabase/tests/       database checks
+```
+Added only when their work starts, so no folder is ever empty: `supabase/functions/` (server actions), `mobile/` (Android app), `web/` (Accounts web app).
 
-The mobile and web app folders are added when their work starts.
+- Never edit a migration file that has been applied to Supabase; add a new one.
+- The tests add sample data. Run them only on a throwaway database, never on the live one.
 
 ## Testing the database
 Needs Docker Desktop. This builds a temporary database, runs the checks and removes it.

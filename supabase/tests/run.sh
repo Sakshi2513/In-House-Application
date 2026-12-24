@@ -18,5 +18,7 @@ done
 echo "database built"
 sql < tests/rules_test.sql 2>&1 | grep -v NOTICE
 [ "${PIPESTATUS[0]}" = 0 ] || { echo "TEST STOPPED WITH AN ERROR"; exit 1; }
+sql < tests/access_test.sql 2>&1 | grep -v NOTICE
+[ "${PIPESTATUS[0]}" = 0 ] || { echo "TEST STOPPED WITH AN ERROR"; exit 1; }
 echo "== two people at the same moment"
 bash tests/same_time_test.sh
