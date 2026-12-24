@@ -5,12 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 export const colors = { ink: '#17202E', mute: '#5E6878', line: '#E2E6EC', page: '#F5F6F8', card: '#FFFFFF', gold: '#F5B82E', bad: '#B93227', badLight: '#FDEBE9' }
 
-export function Screen({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+// Leave the title out on screens that have a header bar.
+export function Screen({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={title ? undefined : ['left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>{title}</Text>
+          {title ? <Text style={styles.title}>{title}</Text> : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           {children}
         </ScrollView>
@@ -30,11 +31,46 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
 
 export const ErrorNote = ({ message }: { message: string }) => (message ? <Text style={styles.error}>{message}</Text> : null)
 
-export function Button({ label, onPress, busy }: { label: string; onPress: () => void; busy?: boolean }) {
+export function Button({ label, onPress, busy, quiet }: { label: string; onPress: () => void; busy?: boolean; quiet?: boolean }) {
   return (
-    <Pressable style={({ pressed }) => [styles.button, (pressed || busy) && styles.dim]} onPress={onPress} disabled={busy} accessibilityRole="button">
+    <Pressable style={({ pressed }) => [styles.button, quiet && styles.quiet, (pressed || busy) && styles.dim]} onPress={onPress} disabled={busy} accessibilityRole="button">
       {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.buttonText}>{label}</Text>}
     </Pressable>
+  )
+}
+
+export function Card({ title, lines, onPress }: { title: string; lines: string[]; onPress?: () => void }) {
+  return (
+    <Pressable style={({ pressed }) => [styles.card, pressed && styles.dim]} onPress={onPress} disabled={!onPress}>
+      <Text style={styles.cardTitle}>{title}</Text>
+      {lines.map((line) => <Text key={line} style={styles.cardLine}>{line}</Text>)}
+    </Pressable>
+  )
+}
+
+export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T | null; onChange: (value: T) => void }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.chips}>
+        {options.map((option) => (
+          <Pressable key={option.value} style={[styles.chip, option.value === value && styles.chosen]} onPress={() => onChange(option.value)} accessibilityRole="radio" accessibilityState={{ checked: option.value === value }}>
+            <Text style={styles.label}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+// A temporary password is shown only once, so it is large and can be copied by holding it.
+export function PasswordNote({ name, password }: { name: string; password: string }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLine}>Temporary password for {name}</Text>
+      <Text style={styles.password} selectable>{password}</Text>
+      <Text style={styles.cardLine}>Give it to them now. It is shown only once and works for 7 days.</Text>
+    </View>
   )
 }
 
@@ -67,5 +103,13 @@ const styles = StyleSheet.create({
   error: { backgroundColor: colors.badLight, color: colors.bad, borderRadius: 12, padding: 12, fontSize: 14 },
   button: { backgroundColor: colors.gold, borderRadius: 12, padding: 16, alignItems: 'center' },
   dim: { opacity: 0.6 },
+  quiet: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14, gap: 4 },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
+  cardLine: { fontSize: 14, color: colors.mute },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
+  chosen: { backgroundColor: colors.gold, borderColor: colors.gold },
+  password: { fontSize: 28, fontWeight: '700', letterSpacing: 2, color: colors.ink, paddingVertical: 8 },
   buttonText: { fontSize: 16, fontWeight: '700', color: colors.ink },
 })

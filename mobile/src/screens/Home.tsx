@@ -1,15 +1,21 @@
-import { signOut, type Me } from '../account'
-import { Button, Screen } from '../ui'
+import { Text } from 'react-native'
+import { roleNames, signOut, type Me } from '../account'
+import { Button, colors, Screen } from '../ui'
 
-const roles = { worker: 'Site worker', supervisor: 'Supervisor', admin: 'Admin', accounts: 'Accounts' }
-
-export function Home({ me, onDone }: { me: Me; onDone: () => Promise<unknown> }) {
+export function Home({ me, onDone, openPeople }: { me: Me; onDone: () => Promise<unknown>; openPeople: () => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
-  const next = me.role === 'accounts' ? 'Accounts work is done on the computer, not in this app.' : `${roles[me.role]} screens are being built.`
+  const next = {
+    admin: 'More Admin screens are being built.',
+    supervisor: 'Supervisor screens are being built.',
+    worker: 'Site worker screens are being built.',
+    accounts: 'Accounts work is done on the computer, not in this app.',
+  }[me.role]
 
   return (
-    <Screen title={me.full_name} subtitle={`${roles[me.role]} · ${today}\n\n${next}`}>
-      <Button label="Sign out" onPress={() => signOut().then(onDone)} />
+    <Screen title={me.full_name} subtitle={`${roleNames[me.role]} · ${today}`}>
+      {me.role === 'admin' ? <Button label="People" onPress={openPeople} /> : null}
+      <Button label="Sign out" quiet onPress={() => signOut().then(onDone)} />
+      <Text style={{ color: colors.mute }}>{next}</Text>
     </Screen>
   )
 }

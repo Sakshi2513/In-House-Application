@@ -2,10 +2,12 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
-export type Me = { full_name: string; mobile_number: string; role: 'worker' | 'supervisor' | 'admin' | 'accounts'; must_change_password: boolean }
+export type Role = 'worker' | 'supervisor' | 'admin' | 'accounts'
+export type Me = { full_name: string; mobile_number: string; role: Role; must_change_password: boolean }
+export const roleNames: Record<Role, string> = { worker: 'Site worker', supervisor: 'Supervisor', admin: 'Admin', accounts: 'Accounts' }
 
 // Calls a server function and throws its message, ready to show.
-async function call<T>(name: string, body: object): Promise<T> {
+export async function call<T>(name: string, body: object): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body })
   if (!error) return data as T
   if (error instanceof FunctionsHttpError) {

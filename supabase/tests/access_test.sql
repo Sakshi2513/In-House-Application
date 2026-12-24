@@ -36,6 +36,7 @@ select from (values
  (expect('worker changes own language', 4, $q$with x as (update profiles set language = 'mr' where id = u(4) returning 1) select count(*) from x$q$, '1')),
  (expect('worker makes self Admin', 4, $q$with x as (update profiles set role = 'admin' where id = u(4) returning 1) select count(*) from x$q$, 'refused')),
  (expect('worker renames a colleague', 4, $q$with x as (update profiles set full_name = 'x' where id = u(5) returning 1) select count(*) from x$q$, '0')),
+ (expect('a mobile number must be real', 1, $q$with x as (update profiles set mobile_number = 'SAKSHI' where id = u(4) returning 1) select count(*) from x$q$, 'refused')),
  (expect('Admin renames a worker', 1, $q$with x as (update profiles set full_name = 'Ravi P' where id = u(4) returning 1) select count(*) from x$q$, '1')),
  (expect('assigned worker sees the job', 4, 'select count(*) from jobs', '1')),
  (expect('unassigned worker sees no job', 5, 'select count(*) from jobs', '0')),
