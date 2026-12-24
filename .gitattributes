@@ -1,0 +1,2 @@
+# one kind of line ending everywhere; shell scripts fail with Windows endings
+* text=auto eol=lf
