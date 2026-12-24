@@ -30,7 +30,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 
 | Stage | Scope | Status |
 |---|---|---|
-| 0 | Project set-up, database review, database in a test Supabase project | In progress |
+| 0 | Project set-up, database review, database in a test Supabase project | Complete |
 | 1 | Sign-in and Admin basics | Not started |
 | 2 | Site worker | Not started |
 | 3 | Supervisor | Not started |
