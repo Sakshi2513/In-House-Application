@@ -49,11 +49,16 @@ export function Card({ title, lines, onPress }: { title: string; lines: string[]
 }
 
 export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T | null; onChange: (value: T) => void }) {
+  const [search, setSearch] = useState('')
+  const long = options.length > 8
+  // a long list shows the chosen one and the first matches of what is typed
+  const shown = !long ? options : options.filter((o) => o.value === value || o.label.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8)
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
+      {long ? <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder="Type to search" placeholderTextColor={colors.mute} accessibilityLabel={`Search ${label}`} /> : null}
       <View style={styles.chips}>
-        {options.map((option) => (
+        {shown.map((option) => (
           <Pressable key={option.value} style={[styles.chip, option.value === value && styles.chosen]} onPress={() => onChange(option.value)} accessibilityRole="radio" accessibilityState={{ checked: option.value === value }}>
             <Text style={styles.label}>{option.label}</Text>
           </Pressable>

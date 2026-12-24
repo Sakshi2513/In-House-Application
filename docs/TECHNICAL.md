@@ -99,10 +99,11 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 
 ### Android app (`mobile/`)
 - Expo SDK 58, React Native, TypeScript. `App.tsx` picks the screen; `src/screens/` holds them; `src/account.ts` talks to the server; `src/ui.tsx` holds colours and shared parts.
-- Built: sign in, set password, home, and for Admin: people list, add a person, one person (reset, unlock, login off and on). Checked on a phone with Expo Go; type check: `npm run typecheck`.
+- Built: sign in, set password, home, and for Admin: people (list, add, reset, unlock, login off and on), jobs (list, create, view), clients and sites, work types. Checked on a phone with Expo Go; type check: `npm run typecheck`.
 - The session is kept on the phone, so the person stays signed in.
 - Screens reached from Home are listed in `src/routes.ts` (React Navigation); Admin screens are in `src/screens/admin/`.
-- Still to do: separate locked and login-off screens, pay rate (salary stage), moving a worker, the other Admin screens.
+- Jobs made by Admin get a number like `J-1001` and a status history line. A supervisor and a matching site are checked by the database.
+- Still to do: hold, cancel and hand over a job, separate locked and login-off screens, pay rate (salary stage), moving a worker, the other Admin screens.
 
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
@@ -112,7 +113,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 36 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 43 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

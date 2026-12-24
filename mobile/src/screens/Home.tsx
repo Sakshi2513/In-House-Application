@@ -2,7 +2,7 @@ import { Text } from 'react-native'
 import { roleNames, signOut, type Me } from '../account'
 import { Button, colors, Screen } from '../ui'
 
-export function Home({ me, onDone, openPeople }: { me: Me; onDone: () => Promise<unknown>; openPeople: () => void }) {
+export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes') => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const next = {
     admin: 'More Admin screens are being built.',
@@ -13,7 +13,13 @@ export function Home({ me, onDone, openPeople }: { me: Me; onDone: () => Promise
 
   return (
     <Screen title={me.full_name} subtitle={`${roleNames[me.role]} · ${today}`}>
-      {me.role === 'admin' ? <Button label="People" onPress={openPeople} /> : null}
+      {me.role === 'admin' ? (
+        <>
+          <Button label="People" onPress={() => open('People')} />
+          <Button label="Jobs" onPress={() => open('Jobs')} />
+          <Button label="Work types" quiet onPress={() => open('WorkTypes')} />
+        </>
+      ) : null}
       <Button label="Sign out" quiet onPress={() => signOut().then(onDone)} />
       <Text style={{ color: colors.mute }}>{next}</Text>
     </Screen>

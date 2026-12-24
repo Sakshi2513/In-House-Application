@@ -56,11 +56,34 @@ select from (values
  (expect('not signed in sees nothing', 0, 'select count(*) from company', 'refused'))
 ) v(x);
 
+-- creating clients and jobs
+select from (values
+ (expect('a worker cannot add a client', 4, $q$select add_client('x', '1', 'x', 'x')$q$, 'refused')),
+ (expect('Admin adds a client and site together', 1, $q$select coalesce(add_client('Mr. Shah', '9800000002', 'Shah House', 'Aundh')::text, '')$q$, '')),
+ (expect('the site was saved with the client', 1, $q$select count(*) from client_sites where name = 'Shah House'$q$, '1')),
+ (expect('Admin creates a job; it gets a number', 1, $q$insert into jobs(sales_order_no, client_id, site_id, work_type_id, supervisor_id, source, job_value) values ('SO-9', u(200), u(201), u(202), u(3), 'admin', 10) returning job_code$q$, 'J-1001'))
+) v(x);
+insert into access_results(attempt, expected, got)
+ select 'the new job has its history line', u(1)::text, e.changed_by::text from job_status_events e join jobs j on j.id = e.job_id where j.sales_order_no = 'SO-9';
+do $$
+begin
+  begin
+    insert into jobs(client_id, site_id, work_type_id, supervisor_id, source) values (u(200), u(211), u(202), u(3), 'admin');
+    insert into access_results(attempt, expected, got) values ('a site of another client', 'refused', 'saved');
+  exception when raise_exception then insert into access_results(attempt, expected, got) values ('a site of another client', 'refused', 'refused');
+  end;
+  begin
+    insert into jobs(client_id, site_id, work_type_id, supervisor_id, source) values (u(200), u(201), u(202), u(4), 'admin');
+    insert into access_results(attempt, expected, got) values ('a worker as supervisor', 'refused', 'saved');
+  exception when raise_exception then insert into access_results(attempt, expected, got) values ('a worker as supervisor', 'refused', 'refused');
+  end;
+end $$;
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);
 select from (values
- (expect('cover sees the other jobs too', 6, 'select count(*) from jobs', '2')),
+ (expect('cover sees the other jobs too', 6, 'select count(*) from jobs', '3')),
  (expect('cover sees the other team too', 6, 'select count(*) from profiles', '3')),
  (expect('switched-off person sees nothing', 5, 'select count(*) from profiles', '0'))
 ) v(x);

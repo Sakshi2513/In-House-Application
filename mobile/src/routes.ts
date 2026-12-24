@@ -6,6 +6,11 @@ export type Routes = {
   People: undefined
   AddPerson: undefined
   Person: { id: string }
+  Jobs: undefined
+  Job: { id: string }
+  NewJob: undefined
+  AddClient: { clientId: string; clientName: string } | undefined
+  WorkTypes: undefined
 }
 
 export type ScreenProps<Name extends keyof Routes> = NativeStackScreenProps<Routes, Name>

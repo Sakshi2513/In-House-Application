@@ -6,9 +6,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { loadMe, type Me } from './src/account'
 import type { Routes } from './src/routes'
+import { AddClient } from './src/screens/admin/AddClient'
 import { AddPerson } from './src/screens/admin/AddPerson'
+import { Job } from './src/screens/admin/Job'
+import { Jobs } from './src/screens/admin/Jobs'
+import { NewJob } from './src/screens/admin/NewJob'
 import { People } from './src/screens/admin/People'
 import { Person } from './src/screens/admin/Person'
+import { WorkTypes } from './src/screens/admin/WorkTypes'
 import { Home } from './src/screens/Home'
 import { SetPassword } from './src/screens/SetPassword'
 import { SignIn } from './src/screens/SignIn'
@@ -42,13 +47,18 @@ export default function App() {
         <NavigationContainer>
           <Stack.Navigator>
             <Stack.Screen name="Home" options={{ headerShown: false }}>
-              {({ navigation }) => <Home me={me} onDone={refresh} openPeople={() => navigation.navigate('People')} />}
+              {({ navigation }) => <Home me={me} onDone={refresh} open={(screen) => navigation.navigate(screen)} />}
             </Stack.Screen>
             {me.role === 'admin' ? (
               <>
                 <Stack.Screen name="People" component={People} />
                 <Stack.Screen name="AddPerson" component={AddPerson} options={{ title: 'Add a person' }} />
                 <Stack.Screen name="Person" component={Person} />
+                <Stack.Screen name="Jobs" component={Jobs} />
+                <Stack.Screen name="Job" component={Job} />
+                <Stack.Screen name="NewJob" component={NewJob} options={{ title: 'Create a job' }} />
+                <Stack.Screen name="AddClient" component={AddClient} options={{ title: 'Client and site' }} />
+                <Stack.Screen name="WorkTypes" component={WorkTypes} options={{ title: 'Work types' }} />
               </>
             ) : null}
           </Stack.Navigator>
