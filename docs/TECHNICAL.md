@@ -92,6 +92,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - People sign in with mobile number and password. Behind the scenes the number becomes `number@login.example.com`; no SMS or email is sent.
 - Admin adds a person and gets a temporary password, valid for 7 days. Until it is changed, the person sees only their own record.
 - Five wrong tries lock the sign-in for 15 minutes. Admin can unlock, reset the password, or turn the login off.
+- The functions use Supabase's publishable and secret keys, not the old-style ones.
 - The server key is given table access explicitly (migration 18); Supabase does not do this for new tables.
 - Server functions: `sign-in` and `people` (add, reset_password, unlock, set_login, change_password).
 - Limit on the free plan: tries sent straight to Supabase, not through `sign-in`, are not counted; only Supabase's own request limit applies to them.
@@ -101,7 +102,6 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Built: sign in, set password, home. Checked on a phone with Expo Go; type check: `npm run typecheck`.
 - The session is kept on the phone, so the person stays signed in.
 - Still to do: separate locked and login-off screens, Admin screens.
-- Server functions still use Supabase's old-style keys, which are to be retired in early 2027.
 
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).

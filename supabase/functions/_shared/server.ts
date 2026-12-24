@@ -9,13 +9,15 @@ const cors = {
 export const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const client = (key: string) =>
-  createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get(key)!, { auth: { persistSession: false, autoRefreshToken: false } })
+// Supabase gives each kind of key as a list by name; the project's first one is called default.
+const client = (keys: 'SUPABASE_SECRET_KEYS' | 'SUPABASE_PUBLISHABLE_KEYS') =>
+  createClient(Deno.env.get('SUPABASE_URL')!, JSON.parse(Deno.env.get(keys)!).default,
+    { auth: { persistSession: false, autoRefreshToken: false } })
 
 // Full access: never hand this key or client to an app.
-export const db = client('SUPABASE_SERVICE_ROLE_KEY')
+export const db = client('SUPABASE_SECRET_KEYS')
 // A fresh public client for each sign-in, so one person's session never leaks into another request.
-export const publicClient = () => client('SUPABASE_ANON_KEY')
+export const publicClient = () => client('SUPABASE_PUBLISHABLE_KEYS')
 
 export const BAN_OFF = 'none'
 export const BAN_LOCKED = '15m'
