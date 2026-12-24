@@ -5,10 +5,11 @@ Android app (Site worker, Supervisor, Admin) and web app (Accounts) on Supabase.
 ## Folders
 ```
 docs/                 technical document
+supabase/functions/   server actions: sign-in and people
 supabase/migrations/  database: tables, rules, totals, access
-supabase/tests/       database checks
+supabase/tests/       checks for the database and the sign-in rules
 ```
-Added only when their work starts, so no folder is ever empty: `supabase/functions/` (server actions), `mobile/` (Android app), `web/` (Accounts web app).
+Added only when their work starts, so no folder is ever empty: `mobile/` (Android app), `web/` (Accounts web app).
 
 - Never edit a migration file that has been applied to Supabase; add a new one.
 - The tests add sample data. Run them only on a throwaway database, never on the live one.
@@ -19,6 +20,10 @@ Needs Docker Desktop. This builds a temporary database, runs the checks and remo
 docker desktop start
 & "C:\Program Files\Git\bin\bash.exe" supabase/tests/run.sh
 docker desktop stop
+```
+Sign-in rules (needs Node 24, no Docker):
+```powershell
+node --test "supabase/tests/*.test.ts"
 ```
 
 ## Status

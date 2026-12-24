@@ -88,14 +88,22 @@ The database part is written. The server actions and screens are built in the wo
 
 A switched-off person sees nothing. Tables of later stages are closed. Server actions use the server key and are not limited by these rules.
 
+### Sign-in
+- People sign in with mobile number and password. Behind the scenes the number becomes `number@login.example.com`; no SMS or email is sent.
+- Admin adds a person and gets a temporary password, valid for 7 days. Until it is changed, the person sees only their own record.
+- Five wrong tries lock the sign-in for 15 minutes. Admin can unlock, reset the password, or turn the login off.
+- Server functions: `sign-in` and `people` (add, reset_password, unlock, set_login, change_password).
+- Limit on the free plan: tries sent straight to Supabase, not through `sign-in`, are not counted; only Supabase's own request limit applies to them.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
 - Private file storage with links that expire.
+- Server functions for company set-up, clients and jobs.
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 28 access checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 34 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

@@ -2,6 +2,9 @@
 \pset footer off
 -- Runs after rules_test.sql and uses its people: 1 admin, 2 accounts, 3 and 6 supervisors, 4 and 5 workers of 3.
 
+-- everyone here has already set their own password
+update profiles set must_change_password = false;
+
 -- a second supervisor's job, so that "not mine" can be checked
 insert into clients(id, name, phone) values (u(210), 'Mrs. Joshi', '9800000001');
 insert into client_sites(id, client_id, name, address) values (u(211), u(210), 'Joshi Flat', 'Baner');
@@ -59,6 +62,24 @@ select from (values
  (expect('cover sees the other jobs too', 6, 'select count(*) from jobs', '2')),
  (expect('cover sees the other team too', 6, 'select count(*) from profiles', '3')),
  (expect('switched-off person sees nothing', 5, 'select count(*) from profiles', '0'))
+) v(x);
+
+-- sign-in: person 7 is added by Admin and still has the temporary password
+insert into auth.users values (u(7));
+select add_person(u(1), u(7), '0125', 'New', '9000000007', 'worker', u(3), '2026-12-01', now() + interval '7 days');
+select from (values
+ (expect('temporary password: sees own record only', 7, 'select count(*) from profiles', '1')),
+ (expect('temporary password: no company details', 7, 'select count(*) from work_types', '0')),
+ (expect('an app cannot call server functions', 1, $q$select set_login(u(1), u(4), false, '')$q$, 'refused'))
+) v(x);
+insert into access_results(attempt, expected, got)
+ select 'audit log names the Admin', u(1)::text, actor_id::text from audit_log where row_id = u(7) and action = 'INSERT';
+insert into access_results(attempt, expected, got)
+ select 'fifth wrong password locks', 'false false false false true',
+  concat_ws(' ', failed_sign_in(u(7))::text, failed_sign_in(u(7))::text, failed_sign_in(u(7))::text, failed_sign_in(u(7))::text, failed_sign_in(u(7))::text);
+select password_changed(u(7));
+select from (values
+ (expect('after changing it, access opens', 7, 'select count(*) from profiles', '2'))
 ) v(x);
 
 \echo '== who can see and change what'
