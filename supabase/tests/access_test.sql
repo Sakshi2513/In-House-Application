@@ -20,7 +20,7 @@ begin
   execute 'set local role ' || case when p_who = 0 then 'anon' else 'authenticated' end;
   begin
     execute p_sql into v;
-  exception when insufficient_privilege or check_violation then
+  exception when insufficient_privilege or check_violation or raise_exception then
     v := 'refused';
   end;
   reset role;
@@ -78,6 +78,27 @@ begin
   exception when raise_exception then insert into access_results(attempt, expected, got) values ('a worker as supervisor', 'refused', 'refused');
   end;
 end $$;
+
+-- start and end of day; the sample data locks this month, so open it first
+delete from period_locks;
+select from (values
+ (expect('photo into another person''s folder', 4, $q$with x as (insert into storage.objects values ('proofs', u(5) || '/a.jpg') returning 1) select count(*) from x$q$, 'refused')),
+ (expect('start a day with no photo', 4, $q$select start_day(u(4) || '/none.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false)$q$, 'refused')),
+ (expect('worker uploads own photo', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/a.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('Admin does not mark a day', 1, $q$select start_day(u(4) || '/a.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false)$q$, 'refused')),
+ (expect('end a day that was not started', 4, $q$select end_day(u(4) || '/a.jpg', 100, 'x', 18.5, 73.8, 'Baner', false)$q$, 'refused')),
+ (expect('worker starts the day', 4, $q$select coalesce(start_day(u(4) || '/a.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false)::text, '')$q$, '')),
+ (expect('the day cannot start twice', 4, $q$select start_day(u(4) || '/a.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false)$q$, 'refused')),
+ (expect('the supervisor sees the team''s day', 3, 'select count(*) from attendance where work_date = current_date', '1')),
+ (expect('another supervisor does not', 6, 'select count(*) from attendance where work_date = current_date', '0')),
+ (expect('another worker does not', 5, 'select count(*) from attendance where work_date = current_date', '0')),
+ (expect('an app cannot write attendance itself', 4, $q$with x as (update attendance set hours_worked = 12 returning 1) select count(*) from x$q$, 'refused'))
+) v(x);
+select from (values
+ (expect('worker uploads the evening photo', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/b.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('worker ends the day', 4, $q$select coalesce(end_day(u(4) || '/b.jpg', 100, 'x', 18.5, 73.8, 'Baner', false)::text, '')$q$, '')),
+ (expect('the day is ended and goes to the supervisor', 4, $q$select status || ' ' || (approving_supervisor_id = u(3))::text from attendance where work_date = current_date$q$, 'ended true'))
+) v(x);
 
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));

@@ -3,7 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
 export type Role = 'worker' | 'supervisor' | 'admin' | 'accounts'
-export type Me = { full_name: string; mobile_number: string; role: Role; must_change_password: boolean }
+export type Me = { id: string; full_name: string; mobile_number: string; role: Role; must_change_password: boolean }
 export const roleNames: Record<Role, string> = { worker: 'Site worker', supervisor: 'Supervisor', admin: 'Admin', accounts: 'Accounts' }
 
 // Calls a server function and throws its message, ready to show.
@@ -36,7 +36,7 @@ export async function loadMe(): Promise<Me | null> {
   const { data } = await supabase.auth.getSession()
   if (!data.session) return null
   const { data: me, error } = await supabase.from('profiles')
-    .select('full_name, mobile_number, role, must_change_password')
+    .select('id, full_name, mobile_number, role, must_change_password')
     .eq('id', data.session.user.id).maybeSingle()
   if (error) throw new Error('No connection. Check the internet and try again.')
   // no record is visible once the office turns a login off

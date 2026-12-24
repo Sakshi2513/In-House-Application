@@ -32,7 +32,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 |---|---|---|
 | 0 | Project set-up, database review, database in a test Supabase project | Complete |
 | 1 | Sign-in and Admin basics | In progress |
-| 2 | Site worker | Not started |
+| 2 | Site worker | In progress |
 | 3 | Supervisor | Not started |
 | 4 | Rest of Admin | Not started |
 | 5 | Accounts web app | Not started |
@@ -105,6 +105,11 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Jobs made by Admin get a number like `J-1001` and a status history line. A supervisor and a matching site are checked by the database.
 - Still to do: hold, cancel and hand over a job, separate locked and login-off screens, pay rate (salary stage), moving a worker, the other Admin screens.
 
+### Start and end of day
+- A selfie and the location are taken at both; the time is the server's. Photos are in the private `proofs` storage bucket, one folder per person.
+- The app writes nothing directly: `start_day` and `end_day` in the database do it. A fake (mocked) location flags the day.
+- Not built yet: working without internet, closing a forgotten day after 12 hours, the consent record.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -113,7 +118,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 43 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 57 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

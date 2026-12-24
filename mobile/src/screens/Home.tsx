@@ -1,18 +1,21 @@
 import { Text } from 'react-native'
 import { roleNames, signOut, type Me } from '../account'
 import { Button, colors, Screen } from '../ui'
+import { Today } from './Today'
 
 export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes') => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+  const marksDay = me.role === 'worker' || me.role === 'supervisor'
   const next = {
     admin: 'More Admin screens are being built.',
-    supervisor: 'Supervisor screens are being built.',
-    worker: 'Site worker screens are being built.',
+    supervisor: 'More supervisor screens are being built.',
+    worker: 'More site worker screens are being built.',
     accounts: 'Accounts work is done on the computer, not in this app.',
   }[me.role]
 
   return (
     <Screen title={me.full_name} subtitle={`${roleNames[me.role]} · ${today}`}>
+      {marksDay ? <Today userId={me.id} /> : null}
       {me.role === 'admin' ? (
         <>
           <Button label="People" onPress={() => open('People')} />
