@@ -95,6 +95,24 @@ select from (values
  (expect('an app cannot write attendance itself', 4, $q$with x as (update attendance set hours_worked = 12 returning 1) select count(*) from x$q$, 'refused'))
 ) v(x);
 select from (values
+ (expect('supervisor adds a worker of the team', 3, $q$with x as (insert into job_assignments(job_id, worker_id, assigned_by, assigned_at) values (u(203), u(5), u(3), now()) returning 1) select count(*) from x$q$, '1')),
+ (expect('a supervisor cannot join a team as worker', 1, $q$with x as (insert into job_assignments(job_id, worker_id, assigned_by, assigned_at) values (u(203), u(6), u(1), now()) returning 1) select count(*) from x$q$, 'refused')),
+ (expect('arrive on a job not given', 4, $q$select arrive(u(213), 18.5, 73.8, null, false)$q$, 'refused')),
+ (expect('arrive with a fake location', 4, $q$select arrive(u(203), 18.5, 73.8, null, true)$q$, 'refused')),
+ (expect('arrive before the site has a place', 4, $q$select coalesce(arrive(u(203), 18.5, 73.8, null, false)::text, '')$q$, '')),
+ (expect('cannot be at two sites', 4, $q$select arrive(u(203), 18.5, 73.8, null, false)$q$, 'refused')),
+ (expect('worker uploads another photo', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/c.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('cannot end the day while at a site', 4, $q$select end_day(u(4) || '/c.jpg', 100, 'x', 18.5, 73.8, 'Baner', false)$q$, 'refused')),
+ (expect('worker leaves the site', 4, $q$select coalesce(leave_site((select id from site_visits where left_at is null and user_id = u(4) and arrived_at > now() - interval '1 hour'), false)::text, '')$q$, '')),
+ (expect('a worker cannot set the site place', 4, $q$select set_site_location(u(203), 18.5, 73.8)$q$, 'refused')),
+ (expect('supervisor sets the site place', 3, $q$select coalesce(set_site_location(u(203), 18.5, 73.8)::text, '')$q$, '')),
+ (expect('far away asks for a reason', 4, $q$select (arrive(u(203), 18.6, 73.9, '', false) > 500)::text$q$, 'true')),
+ (expect('far away with a reason is saved', 4, $q$select coalesce(arrive(u(203), 18.6, 73.9, 'Collecting material', false)::text, '')$q$, '')),
+ (expect('the supervisor sees it is far', 3, $q$select count(*) from site_visits where is_far and user_id = u(4)$q$, '1')),
+ (expect('another supervisor sees no visits', 6, $q$select count(*) from site_visits$q$, '0')),
+ (expect('worker leaves again', 4, $q$select coalesce(leave_site((select id from site_visits where left_at is null and user_id = u(4) and is_far), true)::text, '')$q$, ''))
+) v(x);
+select from (values
  (expect('worker uploads the evening photo', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/b.jpg') returning 1) select count(*) from x$q$, '1')),
  (expect('worker ends the day', 4, $q$select coalesce(end_day(u(4) || '/b.jpg', 100, 'x', 18.5, 73.8, 'Baner', false)::text, '')$q$, '')),
  (expect('the day is ended and goes to the supervisor', 4, $q$select status || ' ' || (approving_supervisor_id = u(3))::text from attendance where work_date = current_date$q$, 'ended true'))

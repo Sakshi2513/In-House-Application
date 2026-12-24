@@ -1,0 +1,72 @@
+// Today's sites under the day card: arrive and leave.
+import { useFocusEffect } from '@react-navigation/native'
+import { useCallback, useState } from 'react'
+import { Alert, Text, View } from 'react-native'
+import { Button, Card, colors, ErrorNote, Field, useAction } from '../ui'
+import { arrive, leaveSite, listSites, listVisits, type Site, type Visit } from '../visits'
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+
+export function Sites({ userId, working }: { userId: string; working: boolean }) {
+  const [sites, setSites] = useState<Site[]>()
+  const [visits, setVisits] = useState<Visit[]>([])
+  // set while the reason for arriving far away is being asked
+  const [far, setFar] = useState<{ jobId: string; metres: number }>()
+  const [reason, setReason] = useState('')
+  const { busy, error, setError, run } = useAction()
+
+  const load = async () => {
+    const [s, v] = await Promise.all([listSites(), listVisits(userId)])
+    setSites(s)
+    setVisits(v)
+  }
+  useFocusEffect(useCallback(() => { run(load) }, [userId, working]))
+
+  const open = visits.find((v) => !v.left_at)
+
+  const reach = (jobId: string, why: string) => run(async () => {
+    const metres = await arrive(jobId, why)
+    if (metres !== null) return setFar({ jobId, metres })
+    setFar(undefined)
+    setReason('')
+    await load()
+  })
+
+  const askLeave = (visitId: string) => {
+    const leave = (finished: boolean) => run(async () => { await leaveSite(visitId, finished); await load() })
+    Alert.alert('Leave this site', 'Is the work here finished?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continues later', onPress: () => leave(false) },
+      { text: 'Finished', onPress: () => leave(true) },
+    ])
+  }
+
+  const times = (jobId: string) => visits.filter((v) => v.job_id === jobId)
+    .map((v) => `Arrived ${time(v.arrived_at)}${v.left_at ? ` · left ${time(v.left_at)}` : ''}${v.is_far ? ' · far from site' : ''}`)
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 16 }}>Today’s sites</Text>
+      {sites?.length === 0 ? <Text style={{ color: colors.mute }}>No job is given to you yet.</Text> : null}
+      <ErrorNote message={error} />
+      {sites?.map((job) => (
+        <View key={job.id} style={{ gap: 8 }}>
+          <Card title={`${job.job_code} · ${job.site.name}`} lines={[job.work_type.name, job.site.address, ...times(job.id)]} />
+          {!working ? null : open?.job_id === job.id ? (
+            <Button label="Leave this site" busy={busy} onPress={() => askLeave(open.id)} />
+          ) : open ? null : far?.jobId === job.id ? (
+            <>
+              <ErrorNote message={`You are ${far.metres >= 1000 ? `${(far.metres / 1000).toFixed(1)} km` : `${far.metres} m`} from the site. Your supervisor will see this.`} />
+              <Field label="Reason" value={reason} onChangeText={setReason} autoCapitalize="sentences" placeholder="For example, collecting material first" />
+              <Button label="Save arrival" busy={busy} onPress={() => (reason.trim() ? reach(job.id, reason) : setError('Write the reason'))} />
+              <Button label="Cancel" quiet onPress={() => setFar(undefined)} />
+            </>
+          ) : (
+            <Button label="I have arrived" quiet busy={busy} onPress={() => reach(job.id, '')} />
+          )}
+        </View>
+      ))}
+      <Button label="Refresh sites" quiet busy={busy} onPress={() => run(load)} />
+    </View>
+  )
+}

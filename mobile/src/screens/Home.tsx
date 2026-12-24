@@ -16,6 +16,7 @@ export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unkno
   return (
     <Screen title={me.full_name} subtitle={`${roleNames[me.role]} · ${today}`}>
       {marksDay ? <Today userId={me.id} /> : null}
+      {me.role === 'supervisor' ? <Button label="My jobs and teams" quiet onPress={() => open('Jobs')} /> : null}
       {me.role === 'admin' ? (
         <>
           <Button label="People" onPress={() => open('People')} />

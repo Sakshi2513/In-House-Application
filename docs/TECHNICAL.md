@@ -110,6 +110,13 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - The app writes nothing directly: `start_day` and `end_day` in the database do it. A fake (mocked) location flags the day.
 - Not built yet: working without internet, closing a forgotten day after 12 hours, the consent record.
 
+### Team and sites
+- A supervisor (or Admin) adds active site workers to a job; removing keeps the record.
+- Today's sites are the person's open jobs. Arriving is checked against the site's map location: more than 500 m needs a reason. A fake location is refused.
+- A job has no map location until its supervisor or Admin stands there and sets it.
+- One site at a time; the day cannot end while a site is open.
+- Not built yet: asking to join another job, day share, work, photos and material at a site, moving a worker.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -118,7 +125,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 57 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 73 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

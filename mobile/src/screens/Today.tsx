@@ -1,8 +1,10 @@
 // The day card on Home for site workers and supervisors.
 import { useEffect, useState } from 'react'
 import { Alert, Linking } from 'react-native'
-import { endDay, loadDay, PermissionOff, startDay, type Day } from '../day'
+import { endDay, loadDay, startDay, type Day } from '../day'
+import { PermissionOff } from '../place'
 import { Button, Card, ErrorNote, useAction } from '../ui'
+import { Sites } from './Sites'
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '')
 const at = (iso: string | null, place: string | null) => [time(iso), place].filter(Boolean).join(' · ')
@@ -47,6 +49,7 @@ export function Today({ userId }: { userId: string }) {
         : day === null ? <Button label="Start your day" busy={busy} onPress={() => mark(startDay)} />
         : day.status === 'working' ? <Button label="End your day" busy={busy} onPress={askEnd} />
         : null}
+      <Sites userId={userId} working={day?.status === 'working'} />
     </>
   )
 }

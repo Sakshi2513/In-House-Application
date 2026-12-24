@@ -1,7 +1,7 @@
 // Start and end of day: the selfie, where it was taken, and today's record.
+import { askLocation, currentPlace, PermissionOff } from './place'
 import * as Crypto from 'expo-crypto'
 import * as ImagePicker from 'expo-image-picker'
-import * as Location from 'expo-location'
 import { supabase } from './supabase'
 
 export type Day = {
@@ -23,24 +23,16 @@ export async function loadDay(userId: string): Promise<Day | null> {
   return day && (day.status === 'working' || day.work_date === localDate()) ? day : null
 }
 
-export class PermissionOff extends Error {}
-
 // Takes the selfie and the place, uploads the photo and gives back what the server needs. Null if the camera was closed.
 async function capture(userId: string) {
   const camera = await ImagePicker.requestCameraPermissionsAsync()
-  const location = await Location.requestForegroundPermissionsAsync()
-  if (!camera.granted || !location.granted) throw new PermissionOff('Allow camera and location in the phone settings, then try again.')
+  if (!camera.granted) throw new PermissionOff('Allow the camera in the phone settings, then try again.')
+  await askLocation()
 
   const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], cameraType: ImagePicker.CameraType.front, quality: 0.4 })
   if (shot.canceled) return null
 
-  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => {
-    throw new Error('Location is off. Turn on location and try again.')
-  })
-  const { latitude, longitude, accuracy } = position.coords
-  // the place name is only for reading; the day is saved without it if the phone cannot tell
-  const [address] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => [])
-  const place = [address?.district ?? address?.street, address?.city].filter(Boolean).join(', ')
+  const { latitude, longitude, accuracy, place, mocked } = await currentPlace()
 
   const bytes = await (await fetch(shot.assets[0].uri)).arrayBuffer()
   const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes)
@@ -50,7 +42,7 @@ async function capture(userId: string) {
   if (error) throw new Error(offline)
 
   return {
-    photo: { p_path: path, p_size: bytes.byteLength, p_sha256: sha256, p_lat: latitude, p_lng: longitude, p_place: place || null, p_mocked: !!position.mocked },
+    photo: { p_path: path, p_size: bytes.byteLength, p_sha256: sha256, p_lat: latitude, p_lng: longitude, p_place: place, p_mocked: mocked },
     accuracy,
   }
 }
@@ -66,6 +58,10 @@ export async function startDay(userId: string) {
 }
 
 export async function endDay(userId: string) {
+  // checked before the camera opens, so no selfie is taken for nothing
+  const { data } = await supabase.from('site_visits').select('id').eq('user_id', userId).is('left_at', null)
+    .gt('arrived_at', new Date(Date.now() - 86_400_000).toISOString()).limit(1)
+  if (data?.length) throw new Error('Leave the site first')
   const taken = await capture(userId)
   if (taken) await save('end_day', taken.photo)
 }

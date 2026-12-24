@@ -4,7 +4,7 @@ import { listJobs, statusNames, type Job } from '../../jobs'
 import type { ScreenProps } from '../../routes'
 import { Button, Card, ErrorNote, Screen, useAction } from '../../ui'
 
-export function Jobs({ navigation }: ScreenProps<'Jobs'>) {
+export function Jobs({ navigation, canCreate }: ScreenProps<'Jobs'> & { canCreate: boolean }) {
   const [jobs, setJobs] = useState<Job[]>()
   const { busy, error, run } = useAction()
   const load = () => run(async () => setJobs(await listJobs()))
@@ -13,7 +13,7 @@ export function Jobs({ navigation }: ScreenProps<'Jobs'>) {
 
   return (
     <Screen subtitle={jobs ? `${jobs.length} jobs` : 'Loading…'}>
-      <Button label="Create a job" onPress={() => navigation.navigate('NewJob')} />
+      {canCreate ? <Button label="Create a job" onPress={() => navigation.navigate('NewJob')} /> : null}
       <ErrorNote message={error} />
       {error ? <Button label="Try again" onPress={load} busy={busy} quiet /> : null}
       {jobs?.map((job) => (
