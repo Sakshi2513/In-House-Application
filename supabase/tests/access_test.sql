@@ -82,6 +82,9 @@ select from (values
  (expect('after changing it, access opens', 7, 'select count(*) from profiles', '2'))
 ) v(x);
 
+insert into access_results(attempt, expected, got) values
+ ('the server key can read people', 'true', has_table_privilege('service_role', 'profiles', 'select')::text);
+
 \echo '== who can see and change what'
 select attempt, expected, got from access_results order by n;
 select case when bool_and(expected is not distinct from got) then 'ACCESS PASSED' else 'ACCESS FAILED' end as result from access_results;
