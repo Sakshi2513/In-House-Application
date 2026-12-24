@@ -4,7 +4,10 @@ import { currentPlace } from './place'
 import { supabase } from './supabase'
 
 export type Site = Pick<Job, 'id' | 'job_code' | 'status'> & { site: { name: string; address: string }; work_type: { name: string } }
-export type Visit = { id: string; job_id: string; arrived_at: string; left_at: string | null; is_far: boolean }
+export type Visit = {
+  id: string; job_id: string; arrived_at: string; left_at: string | null; is_far: boolean
+  work_logs: { id: string }[]; problems: { id: string }[]
+}
 
 // the access rules give a worker only assigned jobs, and a supervisor only their own
 export const listSites = () => ask<Site[]>(supabase.from('jobs')
@@ -12,7 +15,7 @@ export const listSites = () => ask<Site[]>(supabase.from('jobs')
   .in('status', ['new', 'running']).order('created_at'))
 
 export const listVisits = (userId: string) => ask<Visit[]>(supabase.from('site_visits')
-  .select('id, job_id, arrived_at, left_at, is_far').eq('user_id', userId)
+  .select('id, job_id, arrived_at, left_at, is_far, work_logs(id), problems(id)').eq('user_id', userId)
   .gt('arrived_at', new Date(Date.now() - 86_400_000).toISOString()).order('arrived_at'))
 
 // Gives the distance in metres when it is far and a reason is needed; otherwise the arrival is saved.

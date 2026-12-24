@@ -18,6 +18,8 @@ import { Jobs } from './src/screens/jobs/Jobs'
 import { Team } from './src/screens/jobs/Team'
 import { SetPassword } from './src/screens/SetPassword'
 import { SignIn } from './src/screens/SignIn'
+import { Problem } from './src/screens/site/Problem'
+import { WorkDone } from './src/screens/site/WorkDone'
 import { Button, ErrorNote, Screen, useAction } from './src/ui'
 
 const Stack = createNativeStackNavigator<Routes>()
@@ -50,6 +52,12 @@ export default function App() {
             <Stack.Screen name="Home" options={{ headerShown: false }}>
               {({ navigation }) => <Home me={me} onDone={refresh} open={(screen) => navigation.navigate(screen)} />}
             </Stack.Screen>
+            {me.role === 'worker' || me.role === 'supervisor' ? (
+              <>
+                <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Problem" options={{ title: 'Report a problem' }}>{(props) => <Problem {...props} myId={me.id} />}</Stack.Screen>
+              </>
+            ) : null}
             {me.role === 'admin' || me.role === 'supervisor' ? (
               <>
                 <Stack.Screen name="Jobs">{(props) => <Jobs {...props} canCreate={me.role === 'admin'} />}</Stack.Screen>

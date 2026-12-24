@@ -115,7 +115,13 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Today's sites are the person's open jobs. Arriving is checked against the site's map location: more than 500 m needs a reason. A fake location is refused.
 - A job has no map location until its supervisor or Admin stands there and sets it.
 - One site at a time; the day cannot end while a site is open.
-- Not built yet: asking to join another job, day share, work, photos and material at a site, moving a worker.
+- Not built yet: asking to join another job, day share, material at a site, moving a worker.
+
+### Work and problems at a site
+- While at a site: work done (type, note, quantity, status, at least one photo) and problems (kind, note, stops work, optional photo). Written through `save_work` and `report_problem`.
+- A site worker cannot leave a site as finished without a work entry.
+- The job screen shows them with photos; photo links work for one hour.
+- Not built yet: editing an entry, approving work, telling the supervisor by notification.
 
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
@@ -125,7 +131,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 73 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 84 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

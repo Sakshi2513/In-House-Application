@@ -4,6 +4,7 @@ import { loadJob, rupees, statusNames, type Job as JobRecord } from '../../jobs'
 import type { ScreenProps } from '../../routes'
 import { Button, Card, ErrorNote, Screen, useAction } from '../../ui'
 import { setSiteLocation } from '../../visits'
+import { SiteRecords } from './SiteRecords'
 
 export function Job({ route, navigation }: ScreenProps<'Job'>) {
   const [job, setJob] = useState<JobRecord>()
@@ -41,6 +42,7 @@ export function Job({ route, navigation }: ScreenProps<'Job'>) {
         <>
           <Button label="Team on this job" onPress={() => navigation.navigate('Team', { jobId: job.id })} />
           <Button label={job.site.location ? 'Set site location again' : 'Set site location'} quiet busy={busy} onPress={setLocation} />
+          <SiteRecords jobId={job.id} />
         </>
       ) : null}
     </Screen>

@@ -1,7 +1,9 @@
 // Today's sites under the day card: arrive and leave.
-import { useFocusEffect } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useState } from 'react'
 import { Alert, Text, View } from 'react-native'
+import type { Routes } from '../routes'
 import { Button, Card, colors, ErrorNote, Field, useAction } from '../ui'
 import { arrive, leaveSite, listSites, listVisits, type Site, type Visit } from '../visits'
 
@@ -14,6 +16,7 @@ export function Sites({ userId, working }: { userId: string; working: boolean })
   const [far, setFar] = useState<{ jobId: string; metres: number }>()
   const [reason, setReason] = useState('')
   const { busy, error, setError, run } = useAction()
+  const navigation = useNavigation<NativeStackNavigationProp<Routes>>()
 
   const load = async () => {
     const [s, v] = await Promise.all([listSites(), listVisits(userId)])
@@ -53,7 +56,12 @@ export function Sites({ userId, working }: { userId: string; working: boolean })
         <View key={job.id} style={{ gap: 8 }}>
           <Card title={`${job.job_code} · ${job.site.name}`} lines={[job.work_type.name, job.site.address, ...times(job.id)]} />
           {!working ? null : open?.job_id === job.id ? (
-            <Button label="Leave this site" busy={busy} onPress={() => askLeave(open.id)} />
+            <>
+              <Text style={{ color: colors.mute }}>Saved here: {open.work_logs.length} work entries, {open.problems.length} problems</Text>
+              <Button label="Add work done" busy={busy} onPress={() => navigation.navigate('WorkDone', { visitId: open.id, workType: job.work_type.name })} />
+              <Button label="Report a problem" quiet onPress={() => navigation.navigate('Problem', { visitId: open.id })} />
+              <Button label="Leave this site" quiet busy={busy} onPress={() => askLeave(open.id)} />
+            </>
           ) : open ? null : far?.jobId === job.id ? (
             <>
               <ErrorNote message={`You are ${far.metres >= 1000 ? `${(far.metres / 1000).toFixed(1)} km` : `${far.metres} m`} from the site. Your supervisor will see this.`} />

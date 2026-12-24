@@ -110,6 +110,17 @@ select from (values
  (expect('far away with a reason is saved', 4, $q$select coalesce(arrive(u(203), 18.6, 73.9, 'Collecting material', false)::text, '')$q$, '')),
  (expect('the supervisor sees it is far', 3, $q$select count(*) from site_visits where is_far and user_id = u(4)$q$, '1')),
  (expect('another supervisor sees no visits', 6, $q$select count(*) from site_visits$q$, '0')),
+ (expect('finishing needs the work done', 4, $q$select leave_site((select id from site_visits where left_at is null and user_id = u(4) and is_far), true)$q$, 'refused')),
+ (expect('work needs a photo', 4, $q$select save_work((select id from site_visits where left_at is null and user_id = u(4) and is_far), u(202), 'Tiled', 60, 'finished', '[]')$q$, 'refused')),
+ (expect('worker uploads a work photo', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/d.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('another worker cannot add work to the visit', 5, $q$select save_work((select id from site_visits where left_at is null and user_id = u(4) and is_far), u(202), 'Tiled', 60, 'finished', jsonb_build_array(jsonb_build_object('path', u(4) || '/d.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9)))$q$, 'refused')),
+ (expect('worker saves the work done', 4, $q$select coalesce(save_work((select id from site_visits where left_at is null and user_id = u(4) and is_far), u(202), 'Tiled', 60, 'finished', jsonb_build_array(jsonb_build_object('path', u(4) || '/d.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9)))::text, '')$q$, '')),
+ (expect('the supervisor sees the work', 3, $q$select count(*) from work_logs where description = 'Tiled'$q$, '1')),
+ (expect('the supervisor sees its photo', 3, $q$select count(*) from work_log_photos p join files f on f.id = p.file_id where f.path like '%/d.jpg'$q$, '1')),
+ (expect('another supervisor sees no work', 6, $q$select count(*) from work_logs$q$, '0')),
+ (expect('an app cannot write work itself', 4, $q$with x as (insert into work_logs(site_visit_id, work_type_id, description, quantity, unit, work_status) select site_visit_id, work_type_id, 'y', 1, unit, work_status from work_logs limit 1 returning 1) select count(*) from x$q$, 'refused')),
+ (expect('worker reports a problem', 4, $q$select coalesce(report_problem((select id from site_visits where left_at is null and user_id = u(4) and is_far), 'Customer', 'Not at home', true, null)::text, '')$q$, '')),
+ (expect('the supervisor sees the problem', 3, $q$select count(*) from problems where stops_work$q$, '1')),
  (expect('worker leaves again', 4, $q$select coalesce(leave_site((select id from site_visits where left_at is null and user_id = u(4) and is_far), true)::text, '')$q$, ''))
 ) v(x);
 select from (values

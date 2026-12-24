@@ -1,7 +1,5 @@
 // Start and end of day: the selfie, where it was taken, and today's record.
-import { askLocation, currentPlace, PermissionOff } from './place'
-import * as Crypto from 'expo-crypto'
-import * as ImagePicker from 'expo-image-picker'
+import { takeProof } from './proof'
 import { supabase } from './supabase'
 
 export type Day = {
@@ -23,28 +21,12 @@ export async function loadDay(userId: string): Promise<Day | null> {
   return day && (day.status === 'working' || day.work_date === localDate()) ? day : null
 }
 
-// Takes the selfie and the place, uploads the photo and gives back what the server needs. Null if the camera was closed.
+// Takes the selfie and gives back what the server needs. Null if the camera was closed.
 async function capture(userId: string) {
-  const camera = await ImagePicker.requestCameraPermissionsAsync()
-  if (!camera.granted) throw new PermissionOff('Allow the camera in the phone settings, then try again.')
-  await askLocation()
-
-  const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], cameraType: ImagePicker.CameraType.front, quality: 0.4 })
-  if (shot.canceled) return null
-
-  const { latitude, longitude, accuracy, place, mocked } = await currentPlace()
-
-  const bytes = await (await fetch(shot.assets[0].uri)).arrayBuffer()
-  const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes)
-  const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-  const path = `${userId}/${Date.now()}.jpg`
-  const { error } = await supabase.storage.from('proofs').upload(path, bytes, { contentType: 'image/jpeg' })
-  if (error) throw new Error(offline)
-
-  return {
-    photo: { p_path: path, p_size: bytes.byteLength, p_sha256: sha256, p_lat: latitude, p_lng: longitude, p_place: place, p_mocked: mocked },
-    accuracy,
-  }
+  const shot = await takeProof(userId, 'front')
+  if (!shot) return null
+  const { path, size, sha256, lat, lng, place, mocked, accuracy } = shot
+  return { photo: { p_path: path, p_size: size, p_sha256: sha256, p_lat: lat, p_lng: lng, p_place: place, p_mocked: mocked }, accuracy }
 }
 
 async function save(name: 'start_day' | 'end_day', args: object) {
