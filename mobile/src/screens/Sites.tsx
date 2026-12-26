@@ -59,6 +59,7 @@ export function Sites({ userId, working }: { userId: string; working: boolean })
             <>
               <Text style={{ color: colors.mute }}>Saved here: {open.work_logs.length} work entries, {open.problems.length} problems</Text>
               <Button label="Add work done" busy={busy} onPress={() => navigation.navigate('WorkDone', { visitId: open.id, workType: job.work_type.name })} />
+              <Button label="Material from godown" quiet onPress={() => navigation.navigate('Material', { visitId: open.id, jobId: job.id })} />
               <Button label="Report a problem" quiet onPress={() => navigation.navigate('Problem', { visitId: open.id })} />
               <Button label="Leave this site" quiet busy={busy} onPress={() => askLeave(open.id)} />
             </>

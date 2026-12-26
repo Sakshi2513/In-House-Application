@@ -202,6 +202,22 @@ select from (values
  (expect('a company vehicle pays nothing per km', 4, $q$select amount from journeys where id = (select id from journeys where from_label = 'T3')$q$, '0.00'))
 ) v(x);
 
+-- material on a site: worker 4 is still at the job of visit 301 and had taken 2 bags there
+select from (values
+ (expect('cannot take more than the godown has', 4, $q$select coalesce((select take_material(u(301), u(400), 500))::text, '')$q$, 'refused')),
+ (expect('another worker cannot take on this visit', 5, $q$select coalesce((select take_material(u(301), u(400), 1))::text, '')$q$, 'refused')),
+ (expect('worker takes material', 4, $q$select coalesce((select take_material(u(301), u(400), 3))::text, '')$q$, '')),
+ (expect('cannot return more than was taken', 4, $q$select coalesce((select return_material(u(301), u(401), 'return', 3, null))::text, '')$q$, 'refused')),
+ (expect('worker returns one bag', 4, $q$select coalesce((select return_material(u(301), u(401), 'return', 1, null))::text, '')$q$, '')),
+ (expect('damaged needs a reason', 4, $q$select coalesce((select return_material(u(301), u(401), 'damaged', 1, ' '))::text, '')$q$, 'refused')),
+ (expect('worker records a damaged bag', 4, $q$select coalesce((select return_material(u(301), u(401), 'damaged', 1, 'Torn'))::text, '')$q$, ''))
+) v(x);
+select from (values
+ (expect('only the returned bag is back in stock', 4, $q$select quantity from stock_list() where name = 'Tile adhesive'$q$, '47.000')),
+ (expect('the supervisor sees the material', 3, 'select count(*) from material_issues', '2')),
+ (expect('another supervisor sees none', 6, 'select count(*) from material_issues', '0'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);

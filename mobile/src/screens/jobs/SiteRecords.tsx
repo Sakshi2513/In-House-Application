@@ -1,6 +1,8 @@
-// What the team wrote at this site: work done and problems, with photos.
+// What the team wrote at this site: work done, material and problems, with photos.
 import { useEffect, useState } from 'react'
 import { Image, Text, View } from 'react-native'
+import { materialLines } from '../../material'
+import { itemName } from '../../stock'
 import { Button, Card, colors, ErrorNote, useAction } from '../../ui'
 import { loadSiteRecords, workStatusNames } from '../../work'
 
@@ -21,7 +23,7 @@ export function SiteRecords({ jobId }: { jobId: string }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 16 }}>Work and problems</Text>
+      <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 16 }}>Work, material and problems</Text>
       <ErrorNote message={error} />
       {records?.visits.length === 0 ? <Text style={{ color: colors.mute }}>Nothing written yet.</Text> : null}
       {records?.visits.map((visit) => (
@@ -33,6 +35,13 @@ export function SiteRecords({ jobId }: { jobId: string }) {
               {photos(work.work_log_photos.map((p) => p.file?.path))}
             </View>
           ))}
+          {visit.material_issues.map((issue) => (
+            <View key={issue.id} style={{ gap: 8 }}>
+              <Card title={`Material: ${itemName(issue.item)}`}
+                lines={[`${visit.user?.full_name ?? 'Team member'} · ${day(visit.arrived_at)}`, ...materialLines(issue)]} />
+              {photos(issue.material_returns.map((r) => r.photo?.path))}
+            </View>
+          ))}
           {visit.problems.map((problem) => (
             <View key={problem.id} style={{ gap: 8 }}>
               <Card title={`Problem: ${problem.category}${problem.stops_work ? ' · work stopped' : ''}`}
@@ -42,7 +51,7 @@ export function SiteRecords({ jobId }: { jobId: string }) {
           ))}
         </View>
       ))}
-      <Button label="Refresh work and problems" quiet busy={busy} onPress={load} />
+      <Button label="Refresh" quiet busy={busy} onPress={load} />
     </View>
   )
 }

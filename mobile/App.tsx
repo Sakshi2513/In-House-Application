@@ -23,6 +23,7 @@ import { Review } from './src/screens/journeys/Review'
 import { StartJourney } from './src/screens/journeys/StartJourney'
 import { SetPassword } from './src/screens/SetPassword'
 import { SignIn } from './src/screens/SignIn'
+import { Material } from './src/screens/site/Material'
 import { Problem } from './src/screens/site/Problem'
 import { WorkDone } from './src/screens/site/WorkDone'
 import { Button, ErrorNote, Screen, useAction } from './src/ui'
@@ -61,6 +62,7 @@ export default function App() {
               <>
                 <Stack.Screen name="Journeys">{(props) => <Journeys {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="StartJourney" options={{ title: 'Start a journey' }}>{(props) => <StartJourney {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Material" options={{ title: 'Material from godown' }}>{(props) => <Material {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Problem" options={{ title: 'Report a problem' }}>{(props) => <Problem {...props} myId={me.id} />}</Stack.Screen>
               </>
