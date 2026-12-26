@@ -9,6 +9,7 @@ import type { Routes } from './src/routes'
 import { AddClient } from './src/screens/admin/AddClient'
 import { DayReview } from './src/screens/approve/DayReview'
 import { Days } from './src/screens/approve/Days'
+import { JoinRequests } from './src/screens/approve/JoinRequests'
 import { TeamLeave } from './src/screens/approve/TeamLeave'
 import { AddPerson } from './src/screens/admin/AddPerson'
 import { NewJob } from './src/screens/admin/NewJob'
@@ -35,6 +36,7 @@ import { JobDetails } from './src/screens/site/JobDetails'
 import { Labour } from './src/screens/site/Labour'
 import { SignIn } from './src/screens/SignIn'
 import { Material } from './src/screens/site/Material'
+import { OtherJob } from './src/screens/site/OtherJob'
 import { Problem } from './src/screens/site/Problem'
 import { WorkDone } from './src/screens/site/WorkDone'
 import { Button, ErrorNote, Screen, useAction } from './src/ui'
@@ -82,6 +84,7 @@ export default function App() {
                 <Stack.Screen name="JobDetails" component={JobDetails} options={{ title: 'Job details' }} />
                 <Stack.Screen name="Labour" component={Labour} options={{ title: 'Outsourced labour' }} />
                 <Stack.Screen name="Buy" options={{ title: 'Buy on site' }}>{(props) => <Buy {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="OtherJob" component={OtherJob} options={{ title: 'Work at another job' }} />
                 <Stack.Screen name="Material" options={{ title: 'Material from godown' }}>{(props) => <Material {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Problem" options={{ title: 'Report a problem' }}>{(props) => <Problem {...props} myId={me.id} />}</Stack.Screen>
@@ -95,6 +98,7 @@ export default function App() {
                 <Stack.Screen name="Days" options={{ title: 'Days to approve' }}>{(props) => <Days {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="DayReview" component={DayReview} options={{ title: 'One day' }} />
                 <Stack.Screen name="TeamLeave" options={{ title: 'Leave and day types' }}>{() => <TeamLeave myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
+                <Stack.Screen name="JoinRequests" component={JoinRequests} options={{ title: 'Requests to join a job' }} />
                 <Stack.Screen name="Confirm" options={{ title: 'Purchases to confirm' }}>{() => <Confirm myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>

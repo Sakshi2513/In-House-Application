@@ -187,6 +187,11 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - The supervisor or Admin names a day that was not worked for one person or the whole team (`record_day`), with a reason. A day that was worked cannot be named as a full day.
 - Not built yet: the number of leave days left (Admin has no screen to set the yearly allowance).
 
+### Working on another job
+
+- A site worker asks to work on an open job that is not theirs (`ask_job`). Only the job's code, place and work type are shown until accepted.
+- That job's supervisor or Admin accepts or refuses (`decide_job_request`). Accepting adds the worker to the job's team until removed.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -195,7 +200,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 34 migration files. Migration 34 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 35 migration files. Migration 35 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

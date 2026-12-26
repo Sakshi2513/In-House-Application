@@ -287,6 +287,19 @@ select from (values
  (expect('a worked day cannot become a full absent', 3, $q$select coalesce((select record_day(array[u(4)], current_date, 'absent', false, 'x'))::text, '')$q$, 'refused'))
 ) v(x);
 
+-- asking to work on another job
+select from (values
+ (expect('the job is offered to the worker', 4, $q$select count(*) from other_jobs() where id = u(213)$q$, '1')),
+ (expect('asking needs a reason', 4, $q$select coalesce((select ask_job(u(213), ' '))::text, '')$q$, 'refused')),
+ (expect('worker asks for another job', 4, $q$select coalesce((select ask_job(u(213), 'Help needed there'))::text, '')$q$, '')),
+ (expect('not twice', 4, $q$select coalesce((select ask_job(u(213), 'x'))::text, '')$q$, 'refused')),
+ (expect('their own supervisor cannot decide', 3, $q$select coalesce((select decide_job_request((select id from job_requests), true, null))::text, '')$q$, 'refused')),
+ (expect('the job supervisor sees who asked', 6, 'select count(*) from waiting_job_requests()', '1')),
+ (expect('rejecting needs a reason', 6, $q$select coalesce((select decide_job_request((select id from job_requests where job_id = u(213)), false, ''))::text, '')$q$, 'refused')),
+ (expect('the job supervisor accepts', 6, $q$select coalesce((select decide_job_request((select id from job_requests where job_id = u(213)), true, null))::text, '')$q$, '')),
+ (expect('the worker is now on the job', 4, $q$select count(*) from jobs where id = u(213)$q$, '1'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);

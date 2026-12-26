@@ -9,7 +9,7 @@ import { arrive, leaveSite, listSites, listVisits, type Site, type Visit } from 
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 
-export function Sites({ userId, working }: { userId: string; working: boolean }) {
+export function Sites({ userId, working, isWorker }: { userId: string; working: boolean; isWorker: boolean }) {
   const [sites, setSites] = useState<Site[]>()
   const [visits, setVisits] = useState<Visit[]>([])
   // set while the reason for arriving far away is being asked
@@ -78,6 +78,7 @@ export function Sites({ userId, working }: { userId: string; working: boolean })
           )}
         </View>
       ))}
+      {isWorker ? <Button label="Work at another job" quiet onPress={() => navigation.navigate('OtherJob')} /> : null}
       <Button label="Refresh sites" quiet busy={busy} onPress={() => run(load)} />
     </View>
   )

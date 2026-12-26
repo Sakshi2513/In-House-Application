@@ -9,7 +9,7 @@ import { Sites } from './Sites'
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '')
 const at = (iso: string | null, place: string | null) => [time(iso), place].filter(Boolean).join(' · ')
 
-export function Today({ userId }: { userId: string }) {
+export function Today({ userId, isWorker }: { userId: string; isWorker: boolean }) {
   // undefined while loading, null when today has not started
   const [day, setDay] = useState<Day | null>()
   const [permissionOff, setPermissionOff] = useState(false)
@@ -49,7 +49,7 @@ export function Today({ userId }: { userId: string }) {
         : day === null ? <Button label="Start your day" busy={busy} onPress={() => mark(startDay)} />
         : day.status === 'working' ? <Button label="End your day" busy={busy} onPress={askEnd} />
         : null}
-      <Sites userId={userId} working={day?.status === 'working'} />
+      <Sites userId={userId} working={day?.status === 'working'} isWorker={isWorker} />
     </>
   )
 }
