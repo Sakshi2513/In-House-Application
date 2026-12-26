@@ -20,6 +20,8 @@ import { Jobs } from './src/screens/jobs/Jobs'
 import { Team } from './src/screens/jobs/Team'
 import { Journeys } from './src/screens/journeys/Journeys'
 import { Review } from './src/screens/journeys/Review'
+import { Buy } from './src/screens/purchases/Buy'
+import { Confirm } from './src/screens/purchases/Confirm'
 import { StartJourney } from './src/screens/journeys/StartJourney'
 import { SetPassword } from './src/screens/SetPassword'
 import { SignIn } from './src/screens/SignIn'
@@ -62,6 +64,7 @@ export default function App() {
               <>
                 <Stack.Screen name="Journeys">{(props) => <Journeys {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="StartJourney" options={{ title: 'Start a journey' }}>{(props) => <StartJourney {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Buy" options={{ title: 'Buy on site' }}>{(props) => <Buy {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Material" options={{ title: 'Material from godown' }}>{(props) => <Material {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Problem" options={{ title: 'Report a problem' }}>{(props) => <Problem {...props} myId={me.id} />}</Stack.Screen>
@@ -72,6 +75,7 @@ export default function App() {
                 <Stack.Screen name="Jobs">{(props) => <Jobs {...props} canCreate={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Job" component={Job} />
                 <Stack.Screen name="Team">{(props) => <Team {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Confirm" options={{ title: 'Purchases to confirm' }}>{() => <Confirm myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>
             ) : null}

@@ -17,6 +17,8 @@ export type Routes = {
   WorkDone: { visitId: string; workType: string }
   Problem: { visitId: string }
   Material: { visitId: string; jobId: string }
+  Buy: { visitId: string }
+  Confirm: undefined
   NewJob: undefined
   AddClient: { clientId: string; clientName: string } | undefined
   WorkTypes: undefined

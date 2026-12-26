@@ -151,6 +151,13 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Returned and leftover material goes back into stock (`return_material`). Damaged material stays used up and needs a reason.
 - Only the person who took it can return it, while they are at the same job. The supervisor sees it under the job.
 
+### Buying on site
+
+- While at a site, a person records what was bought, with a bill photo or a reason for having no bill (`add_purchase`), and who paid.
+- The supervisor confirms a worker's purchase and Admin anyone's (`review_purchase`). The approved amount can be lower than the bill. Sending back needs a reason.
+- A purchase with the same shop, bill number and amount as an earlier one is marked for the person confirming.
+- Not built yet: paying the money back (Accounts), and the supervisor's money in hand.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -159,7 +166,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 29 migration files. Migration 29 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 30 migration files. Migration 30 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

@@ -218,6 +218,26 @@ select from (values
  (expect('another supervisor sees none', 6, 'select count(*) from material_issues', '0'))
 ) v(x);
 
+-- buying on site
+select from (values
+ (expect('traveller uploads bill.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/bill.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('a purchase needs a bill or a reason', 4, $q$select coalesce((select add_purchase(u(301), 'Sealant', 1, 'nos', 'Baner Hardware', '1182', 220, 'own_money', null, null))::text, '')$q$, 'refused')),
+ (expect('worker adds a purchase with the bill', 4, $q$select coalesce((select add_purchase(u(301), 'Sealant', 1, 'nos', 'Baner Hardware', '1182', 220, 'own_money', null, jsonb_build_object('path', u(4) || '/bill.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.5, 'lng', 73.8)))::text, '')$q$, '')),
+ (expect('the same bill again is still saved', 4, $q$select coalesce((select add_purchase(u(301), 'Sealant', 1, 'nos', 'Baner Hardware', '1182', 220, 'own_money', 'Lost it', null))::text, '')$q$, '')),
+ (expect('and is marked as sent before', 3, 'select count(*) from purchases where duplicate_of_id is not null', '1')),
+ (expect('worker cannot confirm own purchase', 4, $q$select coalesce((select review_purchase((select id from purchases where duplicate_of_id is null), true, null, null))::text, '')$q$, 'refused')),
+ (expect('cannot approve more than the bill', 3, $q$select coalesce((select review_purchase((select id from purchases where duplicate_of_id is null), true, 500, null))::text, '')$q$, 'refused')),
+ (expect('supervisor approves a smaller amount', 3, $q$select coalesce((select review_purchase((select id from purchases where duplicate_of_id is null), true, 200, null))::text, '')$q$, '')),
+ (expect('sending back needs a reason', 3, $q$select coalesce((select review_purchase((select id from purchases where duplicate_of_id is not null), false, null, ' '))::text, '')$q$, 'refused')),
+ (expect('supervisor sends the second one back', 3, $q$select coalesce((select review_purchase((select id from purchases where duplicate_of_id is not null), false, null, 'Same bill'))::text, '')$q$, ''))
+) v(x);
+select from (values
+ (expect('the worker sees the reason', 4, 'select reason from approvals where reason is not null', 'Same bill')),
+ (expect('the approved amount is saved', 4, $q$select approved_amount from purchases where status = 'approved'$q$, '200.00')),
+ (expect('another worker sees no purchase', 5, 'select count(*) from purchases', '0')),
+ (expect('another supervisor sees no purchase', 6, 'select count(*) from purchases', '0'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);
