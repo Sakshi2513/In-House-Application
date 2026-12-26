@@ -2,6 +2,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useCallback, useState } from 'react'
 import { Alert, Linking, View } from 'react-native'
 import { calculateDistance, cancelJourney, endJourney, listMyJourneys, setToll, type Journey } from '../../journeys'
+import { FareForm, FuelForm } from './Bills'
 import { PermissionOff } from '../../place'
 import type { ScreenProps } from '../../routes'
 import { Button, ErrorNote, Field, Screen, useAction } from '../../ui'
@@ -71,6 +72,8 @@ export function Journeys({ navigation, myId }: ScreenProps<'Journeys'> & { myId:
                   <Button label="Save toll" busy={busy} onPress={() => saveToll(j.id)} />
                 </>
               ) : <Button label={j.toll_amount ? 'Change toll' : 'Add toll'} quiet onPress={() => { setTollFor(j.id); setTollText('') }} />}
+              {j.vehicle_type === 'hired' ? <FareForm journey={j} myId={myId} onSaved={() => run(load)} /> : null}
+              {j.vehicle_type === 'company' ? <FuelForm journey={j} myId={myId} onSaved={() => run(load)} /> : null}
             </>
           )}
         </View>

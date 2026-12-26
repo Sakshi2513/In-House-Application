@@ -3,7 +3,7 @@ import { roleNames, signOut, type Me } from '../account'
 import { Button, colors, Screen } from '../ui'
 import { Today } from './Today'
 
-export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes' | 'Journeys' | 'Review') => void }) {
+export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes' | 'Journeys' | 'Review' | 'Vehicles') => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const marksDay = me.role === 'worker' || me.role === 'supervisor'
   const next = {
@@ -24,6 +24,7 @@ export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unkno
           <Button label="People" onPress={() => open('People')} />
           <Button label="Jobs" onPress={() => open('Jobs')} />
           <Button label="Work types" quiet onPress={() => open('WorkTypes')} />
+          <Button label="Company vehicles" quiet onPress={() => open('Vehicles')} />
         </>
       ) : null}
       <Button label="Sign out" quiet onPress={() => signOut().then(onDone)} />

@@ -1,6 +1,6 @@
 // Work done and problems at a site.
 import { ask } from './jobs'
-import { photoLinks, type Proof } from './proof'
+import { photoLinks, sentProof, type Proof } from './proof'
 import { supabase } from './supabase'
 
 export type WorkStatus = 'finished' | 'partly' | 'blocked'
@@ -8,14 +8,12 @@ export const workStatusNames: Record<WorkStatus, string> = { finished: 'Finished
 export const problemCategories = ['Customer', 'Site', 'Material', 'Safety'] as const
 export type ProblemCategory = (typeof problemCategories)[number]
 
-// what the server keeps about a photo
-const sent = ({ path, size, sha256, lat, lng }: Proof) => ({ path, size, sha256, lat, lng })
 
 export const saveWork = (visitId: string, workTypeId: string, description: string, quantity: number, status: WorkStatus, photos: Proof[]) =>
-  ask(supabase.rpc('save_work', { p_visit: visitId, p_work_type: workTypeId, p_description: description, p_quantity: quantity, p_status: status, p_photos: photos.map(sent) }))
+  ask(supabase.rpc('save_work', { p_visit: visitId, p_work_type: workTypeId, p_description: description, p_quantity: quantity, p_status: status, p_photos: photos.map(sentProof) }))
 
 export const reportProblem = (visitId: string, category: ProblemCategory, description: string, stopsWork: boolean, photo: Proof | null) =>
-  ask(supabase.rpc('report_problem', { p_visit: visitId, p_category: category, p_description: description, p_stops_work: stopsWork, p_photo: photo && sent(photo) }))
+  ask(supabase.rpc('report_problem', { p_visit: visitId, p_category: category, p_description: description, p_stops_work: stopsWork, p_photo: photo && sentProof(photo) }))
 
 export type VisitRecord = {
   id: string; arrived_at: string; user: { full_name: string } | null

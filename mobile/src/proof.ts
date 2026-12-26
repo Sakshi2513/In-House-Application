@@ -28,6 +28,9 @@ export async function takeProof(userId: string, side: 'front' | 'back') {
 
 export type Proof = NonNullable<Awaited<ReturnType<typeof takeProof>>>
 
+// what the server keeps about a photo
+export const sentProof = ({ path, size, sha256, lat, lng }: Proof) => ({ path, size, sha256, lat, lng })
+
 // Links to stored photos that work for one hour, by path.
 export async function photoLinks(paths: string[]) {
   const links: Record<string, string> = {}

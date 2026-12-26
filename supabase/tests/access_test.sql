@@ -133,7 +133,7 @@ select from (values
 select from (values
  (expect('traveller uploads j1.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/j1.jpg') returning 1) select count(*) from x$q$, '1')),
  (expect('traveller uploads j2.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/j2.jpg') returning 1) select count(*) from x$q$, '1')),
- (expect('a company vehicle is not built yet', 4, $q$select start_journey(null, 'company', 'T1', 'Site', u(4) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now())$q$, 'refused')),
+ (expect('a company vehicle must be picked', 4, $q$select start_journey(null, 'company', 'T1', 'Site', u(4) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now())$q$, 'refused')),
  (expect('worker starts a journey', 4, $q$select coalesce((select start_journey(null, 'own_bike', 'T1', 'Site', u(4) || '/j1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now()))::text, '')$q$, '')),
  (expect('only one open journey', 4, $q$select start_journey(null, 'own_bike', 'T1', 'Site', u(4) || '/j2.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now())$q$, 'refused')),
  (expect('an app cannot write journeys itself', 4, $q$with x as (update journeys set distance_km = 500 returning 1) select count(*) from x$q$, 'refused')),
@@ -172,6 +172,36 @@ select from (values
  (expect('a closed journey pays nothing', 4, $q$select count(*) from journeys where close_reason = 'Forgotten' and claim_status = 'rejected' and amount is null$q$, '1'))
 ) v(x);
 
+-- hired rides and company vehicles
+select from (values
+ (expect('a worker cannot add a vehicle', 4, $q$with x as (insert into vehicles(reg_number, name, ownership) values ('MH 14 ZZ 1', 'x', 'company') returning 1) select count(*) from x$q$, 'refused')),
+ (expect('traveller uploads h1.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/h1.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads h2.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/h2.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads h3.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/h3.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('worker starts a hired ride with someone', 4, $q$select coalesce((select start_journey(null, 'hired', 'T2', 'Site', u(4) || '/h1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now(), null, 'Kiran', '9000000009'))::text, '')$q$, '')),
+ (expect('worker ends the hired ride', 4, $q$select (end_journey(u(4) || '/h2.jpg', 100, 'x', 18.6, 73.9, 10, 'Kothrud', false, now()) is not null)::text$q$, 'true')),
+ (expect('the supervisor sees who travelled with them', 3, $q$select name from journey_companions where journey_id = (select id from journeys where from_label = 'T2')$q$, 'Kiran')),
+ (expect('another supervisor sees no companion', 6, $q$select count(*) from journey_companions$q$, '0')),
+ (expect('no approval before the fare', 3, $q$select review_journey((select id from journeys where from_label = 'T2'), true, null)$q$, 'refused')),
+ (expect('worker adds the fare', 4, $q$select coalesce(set_fare((select id from journeys where from_label = 'T2'), 120, jsonb_build_object('path', u(4) || '/h3.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9))::text, '')$q$, '')),
+ (expect('a hired ride pays the fare only', 4, $q$select amount from journeys where id = (select id from journeys where from_label = 'T2')$q$, '120.00')),
+ (expect('supervisor approves the hired ride', 3, $q$select coalesce(review_journey((select id from journeys where from_label = 'T2'), true, null)::text, '')$q$, '')),
+ (expect('traveller uploads c1.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/c1.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads c2.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/c2.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('traveller uploads c3.jpg', 4, $q$with x as (insert into storage.objects values ('proofs', u(4) || '/c3.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('a company vehicle must be chosen', 4, $q$select coalesce((select start_journey(null, 'company', 'T3', 'Site', u(4) || '/c1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now()))::text, '')$q$, 'refused')),
+ (expect('worker starts in a company vehicle', 4, $q$select coalesce((select start_journey(null, 'company', 'T3', 'Site', u(4) || '/c1.jpg', 100, 'x', 18.5, 73.8, 10, 'Baner', false, now(), (select id from vehicles where reg_number = 'MH 12 AB 4521')))::text, '')$q$, '')),
+ (expect('worker ends it', 4, $q$select (end_journey(u(4) || '/c2.jpg', 100, 'x', 18.6, 73.9, 10, 'Kothrud', false, now()) is not null)::text$q$, 'true')),
+ (expect('the odometer cannot go back', 4, $q$select add_fuel((select id from journeys where from_label = 'T3'), 10, 900, 100, 'cash', jsonb_build_object('path', u(4) || '/c3.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9))$q$, 'refused')),
+ (expect('worker adds fuel', 4, $q$select coalesce(add_fuel((select id from journeys where from_label = 'T3'), 10, 900, 42500, 'cash', jsonb_build_object('path', u(4) || '/c3.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9))::text, '')$q$, '')),
+ (expect('the supervisor sees the fuel', 3, $q$select amount from fuel_entries where journey_id = (select id from journeys where from_label = 'T3')$q$, '900.00')),
+ (expect('fuel cannot go on an own-vehicle journey', 4, $q$select add_fuel((select id from journeys where from_label = 'T1' and user_id = u(4) and claim_status = 'approved'), 10, 900, 42600, 'cash', jsonb_build_object('path', u(4) || '/c3.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.6, 'lng', 73.9))$q$, 'refused'))
+) v(x);
+select from (select set_journey_distance(id, 10, null) from journeys where from_label = 'T3') s;
+select from (values
+ (expect('a company vehicle pays nothing per km', 4, $q$select amount from journeys where id = (select id from journeys where from_label = 'T3')$q$, '0.00'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);
@@ -201,6 +231,15 @@ select from (values
 
 insert into access_results(attempt, expected, got) values
  ('the server key can read people', 'true', has_table_privilege('service_role', 'profiles', 'select')::text);
+
+-- the operations tables
+select from (values
+ (expect('a worker logs an app error', 4, $q$insert into error_logs(user_id, app_version, screen, message) values (u(4), '1', 'Home', 'x') returning screen$q$, 'Home')),
+ (expect('but not in another name', 4, $q$insert into error_logs(user_id, app_version, screen, message) values (u(1), '1', 'Home', 'x') returning screen$q$, 'refused')),
+ (expect('the send queue is for the server only', 1, 'select count(*) from notification_outbox', 'refused'))
+) v(x);
+insert into access_results(attempt, expected, got)
+ select 'every table is locked', '', coalesce(string_agg(tablename, ', ' order by tablename), '') from pg_tables where schemaname = 'public' and not rowsecurity and tablename not in ('access_results', 'results');
 
 \echo '== who can see and change what'
 select attempt, expected, got from access_results order by n;

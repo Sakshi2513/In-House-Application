@@ -41,7 +41,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | 8 | Go live | Not started |
 
 ## 4. Database
-The files in `supabase/migrations` are the source of truth. They create 96 tables, 45 choice lists and 13 totals (views).
+The files in `supabase/migrations` are the source of truth. They create 105 tables, 45 choice lists and 13 totals (views).
 
 | Group | Tables |
 |---|---|
@@ -56,6 +56,11 @@ The files in `supabase/migrations` are the source of truth. They create 96 table
 | Salary | 8 |
 | Billing and suppliers | 11 |
 | Files, approvals and records | 7 |
+| Operations | 9 |
+
+### Operations tables (migrations 26 and 27)
+- Record checks, send queue, repeated-send log, daily and monthly totals, stock balances, background runs, app errors and keep-for rules. They are empty; each is filled when its feature is built.
+- The app is for Pune only. Migration 27 removed the branches added in 26.
 
 ### Enforced by the database now
 - Every table has row level security on, so nothing can be read until an access rule allows it.
@@ -129,7 +134,10 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Fare = km x rate (setting `ta_rate`, else 3.25), frozen when the journey ends, plus toll (amount only).
 - A supervisor approves workers' journeys, Admin also the supervisor's own; rejecting needs a reason; warnings come from `journey_flags`. A forgotten open journey can be closed with a reason.
 - Days are counted in Indian time.
-- Not built yet: company vehicle, hired ride, "travelled with", paying (Accounts), a screen to change the rate.
+- Company vehicle (Admin keeps the list): no per km money; fuel entries with litres, amount, odometer, how paid and a bill photo. The odometer cannot go back.
+- Hired ride: the fare only, with a photo of the receipt or payment; approval needs it.
+- "Travelled with": a name and number; only the traveller is paid.
+- Not built yet: paying (Accounts), a screen to change the rate, removing a vehicle.
 
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
@@ -139,7 +147,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-24 all 49 attempts to break the rules were refused, all 109 access and sign-in checks passed, and simultaneous entries behaved correctly. The 15 migration files were applied to the test Supabase project (Mumbai, free plan) on 2026-12-24. Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 27 migration files. Migration 27 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |
