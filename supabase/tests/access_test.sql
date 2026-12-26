@@ -270,6 +270,23 @@ select from (values
  (expect('an ended day cannot be closed again', 3, $q$select coalesce((select close_day((select id from attendance where user_id = u(4) and work_date = current_date), 8, 'x'))::text, '')$q$, 'refused'))
 ) v(x);
 
+-- leave and day types: 1 March 2027 is a Monday
+select from (values
+ (expect('worker asks for leave', 4, $q$select coalesce((select ask_leave('leave', '2027-03-01', '2027-03-02', false, 'Family function'))::text, '')$q$, '')),
+ (expect('not twice for the same dates', 4, $q$select coalesce((select ask_leave('leave', '2027-03-01', '2027-03-02', false, 'Family function'))::text, '')$q$, 'refused')),
+ (expect('a half day is one date', 4, $q$select coalesce((select ask_leave('leave', '2027-03-08', '2027-03-09', true, 'x'))::text, '')$q$, 'refused')),
+ (expect('the worker cannot approve it', 4, $q$select coalesce((select decide_leave((select id from leave_requests where from_date = '2027-03-01'), true))::text, '')$q$, 'refused')),
+ (expect('another worker sees no leave', 5, $q$select count(*) from leave_requests where from_date = '2027-03-01'$q$, '0')),
+ (expect('supervisor approves the leave', 3, $q$select coalesce((select decide_leave((select id from leave_requests where from_date = '2027-03-01'), true))::text, '')$q$, '')),
+ (expect('the days are named', 4, $q$select count(*) from day_records where day_type = 'leave' and work_date between '2027-03-01' and '2027-03-02'$q$, '2')),
+ (expect('a worker cannot name a day', 4, $q$select coalesce((select record_day(array[u(4)], '2027-03-03', 'godown', false, 'x'))::text, '')$q$, 'refused')),
+ (expect('a day needs a reason', 3, $q$select coalesce((select record_day(array[u(4)], '2027-03-03', 'godown', false, ' '))::text, '')$q$, 'refused')),
+ (expect('supervisor names a godown day', 3, $q$select coalesce((select record_day(array[u(4)], '2027-03-03', 'godown', false, 'Sorting stock'))::text, '')$q$, '')),
+ (expect('naming it again replaces it', 3, $q$select coalesce((select record_day(array[u(4)], '2027-03-03', 'office', true, 'Office work'))::text, '')$q$, '')),
+ (expect('one record for the day', 4, $q$select day_type || ' ' || portion from day_records where work_date = '2027-03-03'$q$, 'office 0.50')),
+ (expect('a worked day cannot become a full absent', 3, $q$select coalesce((select record_day(array[u(4)], current_date, 'absent', false, 'x'))::text, '')$q$, 'refused'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);

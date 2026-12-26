@@ -31,6 +31,7 @@ export function Me({ navigation, me }: ScreenProps<'Me'> & { me: Account }) {
       ) : null}
       {data?.supervisor ? <Button label="Call my supervisor" quiet onPress={() => Linking.openURL(`tel:${data.supervisor!.mobile_number}`)} /> : null}
       {marksDay ? <Button label="My attendance" onPress={() => navigation.navigate('Attendance')} /> : null}
+      {marksDay ? <Button label="Ask for leave" quiet onPress={() => navigation.navigate('Leave')} /> : null}
       <Button label="Change password" quiet onPress={() => navigation.navigate('ChangePassword')} />
       {marksDay ? (
         <Card title="What the app records" lines={[
