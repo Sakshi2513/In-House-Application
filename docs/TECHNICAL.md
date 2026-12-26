@@ -33,7 +33,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | 0 | Project set-up, database review, database in a test Supabase project | Complete |
 | 1 | Sign-in and Admin basics | In progress |
 | 2 | Site worker | In progress |
-| 3 | Supervisor | In progress |
+| 3 | Supervisor | Complete, except handing float to another supervisor and claims (with Accounts) |
 | 4 | Rest of Admin | Not started |
 | 5 | Accounts web app | Not started |
 | 6 | Inspection app link and old data | Not started |
@@ -192,6 +192,15 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - A site worker asks to work on an open job that is not theirs (`ask_job`). Only the job's code, place and work type are shown until accepted.
 - That job's supervisor or Admin accepts or refuses (`decide_job_request`). Accepting adds the worker to the job's team until removed.
 
+### Supervisor float and outsourced pay
+
+The app records the money; it is handed over outside the app.
+
+- Admin sets each supervisor's limit (`set_float_limit`). A supervisor asks (`request_float`), Admin approves or rejects (`decide_float_request`), Admin records the money as given (`give_float`), and it is counted only after the supervisor confirms it (`confirm_float`).
+- The supervisor records spending with a bill photo or a reason (`spend_float`) and money returned to the office (`return_float`). A purchase marked as paid by the supervisor comes out of their float when it is approved (trigger `from_float`).
+- The supervisor corrects a day's wage (`set_wage`), pays one person's unpaid days on a job in cash (`pay_outsourced`) and can undo a payment with a reason (`undo_payment`).
+- Not built yet: handing float over to another supervisor, and claiming own money back (with Accounts).
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -200,7 +209,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 35 migration files. Migration 35 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 36 migration files. All of them are applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

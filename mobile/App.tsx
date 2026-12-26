@@ -19,6 +19,12 @@ import { Requests } from './src/screens/admin/Requests'
 import { Stock } from './src/screens/admin/Stock'
 import { Vehicles } from './src/screens/admin/Vehicles'
 import { WorkTypes } from './src/screens/admin/WorkTypes'
+import { AskFloat } from './src/screens/float/AskFloat'
+import { Float } from './src/screens/float/Float'
+import { OfficeFloat } from './src/screens/float/OfficeFloat'
+import { PayLabour } from './src/screens/float/PayLabour'
+import { ReturnFloat } from './src/screens/float/ReturnFloat'
+import { SpendFloat } from './src/screens/float/SpendFloat'
 import { Home } from './src/screens/Home'
 import { Job } from './src/screens/jobs/Job'
 import { Jobs } from './src/screens/jobs/Jobs'
@@ -99,6 +105,12 @@ export default function App() {
                 <Stack.Screen name="DayReview" component={DayReview} options={{ title: 'One day' }} />
                 <Stack.Screen name="TeamLeave" options={{ title: 'Leave and day types' }}>{() => <TeamLeave myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="JoinRequests" component={JoinRequests} options={{ title: 'Requests to join a job' }} />
+                <Stack.Screen name="Float" component={Float} options={{ title: 'Money I hold' }} />
+                <Stack.Screen name="AskFloat" component={AskFloat} options={{ title: 'Ask for float' }} />
+                <Stack.Screen name="SpendFloat" options={{ title: 'Spent from the float' }}>{(props) => <SpendFloat {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="ReturnFloat" options={{ title: 'Return money' }}>{(props) => <ReturnFloat {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="PayLabour" component={PayLabour} options={{ title: 'Pay outsourced labour' }} />
+                <Stack.Screen name="OfficeFloat" component={OfficeFloat} options={{ title: 'Supervisor float' }} />
                 <Stack.Screen name="Confirm" options={{ title: 'Purchases to confirm' }}>{() => <Confirm myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>

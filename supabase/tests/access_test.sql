@@ -49,7 +49,7 @@ select from (values
  (expect('Admin adds a work type', 1, $q$with x as (insert into work_types(name, default_unit) values ('b', 'nos') returning 1) select count(*) from x$q$, '1')),
  (expect('worker reads the audit log', 4, 'select count(*) from audit_log', '0')),
  (expect('Admin reads the audit log', 1, 'select (count(*) > 0)::text from audit_log', 'true')),
- (expect('a later-stage table is closed', 3, 'select count(*) from float_transactions', 'refused')),
+ (expect('a later-stage table is closed', 3, 'select count(*) from office_cash_entries', 'refused')),
  (expect('supervisor assigns on another''s job', 6, $q$with x as (insert into job_assignments(job_id, worker_id, assigned_by, assigned_at) values (u(203), u(5), u(6), now()) returning 1) select count(*) from x$q$, 'refused')),
  (expect('worker asks for own change', 4, $q$with x as (insert into change_requests(user_id, field, new_value) values (u(4), (enum_range(null::change_field))[1], '"x"') returning 1) select count(*) from x$q$, '1')),
  (expect('worker asks for another person', 4, $q$with x as (insert into change_requests(user_id, field, new_value) values (u(5), (enum_range(null::change_field))[1], '"x"') returning 1) select count(*) from x$q$, 'refused')),
@@ -298,6 +298,44 @@ select from (values
  (expect('rejecting needs a reason', 6, $q$select coalesce((select decide_job_request((select id from job_requests where job_id = u(213)), false, ''))::text, '')$q$, 'refused')),
  (expect('the job supervisor accepts', 6, $q$select coalesce((select decide_job_request((select id from job_requests where job_id = u(213)), true, null))::text, '')$q$, '')),
  (expect('the worker is now on the job', 4, $q$select count(*) from jobs where id = u(213)$q$, '1'))
+) v(x);
+
+-- float and outsourced pay: supervisor 3 holds 8900 with a limit of 10000, one request already waits
+select from (values
+ (expect('supervisor sees own float', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '8900.00')),
+ (expect('a worker sees no float', 4, 'select count(*) from float_transactions', '0')),
+ (expect('only one request waits at a time', 3, $q$select coalesce((select request_float(100, null, 'x'))::text, '')$q$, 'refused')),
+ (expect('a supervisor cannot approve float', 3, $q$select coalesce((select decide_float_request(u(504), true))::text, '')$q$, 'refused')),
+ (expect('Admin rejects the waiting request', 1, $q$select coalesce((select decide_float_request(u(504), false))::text, '')$q$, '')),
+ (expect('not over the limit', 3, $q$select coalesce((select request_float(7000, null, 'x'))::text, '')$q$, 'refused')),
+ (expect('supervisor asks for float', 3, $q$select coalesce((select request_float(1000, u(203), 'Sealant and grout'))::text, '')$q$, '')),
+ (expect('Admin approves it', 1, $q$select coalesce((select decide_float_request((select id from float_requests where reason = 'Sealant and grout'), true))::text, '')$q$, '')),
+ (expect('a supervisor cannot record money given', 3, $q$select coalesce((select give_float((select id from float_requests where reason = 'Sealant and grout'), 'cash', null))::text, '')$q$, 'refused')),
+ (expect('Admin records it as given', 1, $q$select coalesce((select give_float((select id from float_requests where reason = 'Sealant and grout'), 'cash', null))::text, '')$q$, '')),
+ (expect('not twice', 1, $q$select coalesce((select give_float((select id from float_requests where reason = 'Sealant and grout'), 'cash', null))::text, '')$q$, 'refused')),
+ (expect('not counted until confirmed', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '8900.00')),
+ (expect('supervisor confirms it', 3, $q$select coalesce((select confirm_float((select id from float_transactions where float_request_id = (select id from float_requests where reason = 'Sealant and grout')), true))::text, '')$q$, '')),
+ (expect('now it is counted', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '9900.00')),
+ (expect('cannot spend more than held', 3, $q$select coalesce((select spend_float(u(203), 'x', 20000, 'Lost it'))::text, '')$q$, 'refused')),
+ (expect('a spend needs a bill or a reason', 3, $q$select coalesce((select spend_float(u(203), 'x', 100, null))::text, '')$q$, 'refused')),
+ (expect('supervisor records a spend', 3, $q$select coalesce((select spend_float(u(203), 'Sealant', 100, 'Shop gave none'))::text, '')$q$, '')),
+ (expect('supervisor uploads f.jpg', 3, $q$with x as (insert into storage.objects values ('proofs', u(3) || '/f.jpg') returning 1) select count(*) from x$q$, '1')),
+ (expect('supervisor returns money', 3, $q$select coalesce((select return_float(800, jsonb_build_object('path', u(3) || '/f.jpg', 'size', 100, 'sha256', 'x', 'lat', 18.5, 'lng', 73.8)))::text, '')$q$, '')),
+ (expect('supervisor pays the labour', 3, $q$select coalesce((select pay_outsourced(u(203), (select id from outsourced_people where full_name = 'Raju')))::text, '')$q$, '')),
+ (expect('the float went down by the wage', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '8400.00')),
+ (expect('nothing left to pay', 3, $q$select coalesce((select pay_outsourced(u(203), (select id from outsourced_people where full_name = 'Raju')))::text, '')$q$, 'refused')),
+ (expect('a paid day cannot be changed', 4, $q$select coalesce((select mark_outsourced(u(301), (select id from outsourced_people where full_name = 'Raju'), 'full', null, 'x'))::text, '')$q$, 'refused')),
+ (expect('undo needs a reason', 3, $q$select coalesce((select undo_payment((select id from outsourced_payments where correction_of_id is null), ' '))::text, '')$q$, 'refused')),
+ (expect('supervisor undoes the payment', 3, $q$select coalesce((select undo_payment((select id from outsourced_payments where correction_of_id is null), 'Paid by mistake'))::text, '')$q$, '')),
+ (expect('the money is back', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '9000.00')),
+ (expect('and the day can be paid again', 3, 'select count(*) from unpaid_labour()', '1'))
+) v(x);
+
+-- a purchase the supervisor paid for comes out of the float when approved
+select from (values
+ (expect('worker adds a purchase the supervisor paid', 4, $q$select coalesce((select add_purchase(u(301), 'Primer', 1, 'nos', 'Baner Hardware', '2001', 300, 'supervisor_float', 'Lost it', null))::text, '')$q$, '')),
+ (expect('supervisor approves it', 3, $q$select coalesce((select review_purchase((select id from purchases where item_name = 'Primer'), true, null, null))::text, '')$q$, '')),
+ (expect('it came out of the float', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '8700.00'))
 ) v(x);
 
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
