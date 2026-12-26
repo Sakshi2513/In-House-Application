@@ -158,6 +158,13 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - A purchase with the same shop, bill number and amount as an earlier one is marked for the person confirming.
 - Not built yet: paying the money back (Accounts), and the supervisor's money in hand.
 
+### Job details, own details and outsourced labour
+
+- `job_details` gives a person on a job the customer's name and phone, the address, the supervisor and the team. The client table itself stays closed to workers.
+- Each person sees their own details and last 31 days with selfies and site visits, and can change their password.
+- A person at a site adds temporary people and marks them for the day (`add_outsourced`, `mark_outsourced`). Full day pays the daily wage, half day half of it, and hours pay the share of an 8 hour day. A day cannot be changed once checked.
+- Not built yet: the supervisor's check of these days and paying them, and changing own photo, contact or bank details.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -166,7 +173,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 30 migration files. Migration 30 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 31 migration files. Migration 31 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

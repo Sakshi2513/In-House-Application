@@ -31,3 +31,10 @@ export async function setSiteLocation(jobId: string) {
   if (mocked) throw new Error('Turn off fake location and try again')
   await ask(supabase.rpc('set_site_location', { p_job: jobId, p_lat: latitude, p_lng: longitude }))
 }
+
+export type JobDetails = {
+  job_code: string; site: string; address: string; work_type: string; description: string | null
+  customer: string; customer_phone: string; lat: number | null; lng: number | null
+  supervisor: string | null; supervisor_phone: string | null; team: string[]
+}
+export const loadJobDetails = (jobId: string) => ask<JobDetails | null>(supabase.rpc('job_details', { p_job: jobId }))

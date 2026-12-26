@@ -54,13 +54,15 @@ export function Sites({ userId, working }: { userId: string; working: boolean })
       <ErrorNote message={error} />
       {sites?.map((job) => (
         <View key={job.id} style={{ gap: 8 }}>
-          <Card title={`${job.job_code} · ${job.site.name}`} lines={[job.work_type.name, job.site.address, ...times(job.id)]} />
+          <Card title={`${job.job_code} · ${job.site.name}`} lines={[job.work_type.name, job.site.address, ...times(job.id), 'Tap for job details']}
+            onPress={() => navigation.navigate('JobDetails', { jobId: job.id })} />
           {!working ? null : open?.job_id === job.id ? (
             <>
               <Text style={{ color: colors.mute }}>Saved here: {open.work_logs.length} work entries, {open.problems.length} problems</Text>
               <Button label="Add work done" busy={busy} onPress={() => navigation.navigate('WorkDone', { visitId: open.id, workType: job.work_type.name })} />
               <Button label="Material from godown" quiet onPress={() => navigation.navigate('Material', { visitId: open.id, jobId: job.id })} />
               <Button label="Buy on site" quiet onPress={() => navigation.navigate('Buy', { visitId: open.id })} />
+              <Button label="Outsourced labour" quiet onPress={() => navigation.navigate('Labour', { visitId: open.id })} />
               <Button label="Report a problem" quiet onPress={() => navigation.navigate('Problem', { visitId: open.id })} />
               <Button label="Leave this site" quiet busy={busy} onPress={() => askLeave(open.id)} />
             </>

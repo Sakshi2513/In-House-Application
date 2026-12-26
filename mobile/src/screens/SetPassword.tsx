@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { changePassword } from '../account'
 import { Button, ErrorNote, Field, Screen, useAction } from '../ui'
 
-export function SetPassword({ mobile, onDone }: { mobile: string; onDone: () => Promise<unknown> }) {
+// Also used to change the password later, and then it can be cancelled.
+export function SetPassword({ mobile, onDone, onCancel }: { mobile: string; onDone: () => Promise<unknown>; onCancel?: () => void }) {
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const { busy, error, setError, run } = useAction()
@@ -22,6 +23,7 @@ export function SetPassword({ mobile, onDone }: { mobile: string; onDone: () => 
       <Field label="New password again" value={again} onChangeText={setAgain} secureTextEntry onSubmitEditing={submit} placeholder="Type it once more" />
       <ErrorNote message={error} />
       <Button label="Save password" onPress={submit} busy={busy} />
+      {onCancel ? <Button label="Cancel" quiet onPress={onCancel} /> : null}
     </Screen>
   )
 }

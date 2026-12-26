@@ -23,7 +23,11 @@ import { Review } from './src/screens/journeys/Review'
 import { Buy } from './src/screens/purchases/Buy'
 import { Confirm } from './src/screens/purchases/Confirm'
 import { StartJourney } from './src/screens/journeys/StartJourney'
+import { Attendance } from './src/screens/me/Attendance'
+import { Me as MyDetails } from './src/screens/me/Me'
 import { SetPassword } from './src/screens/SetPassword'
+import { JobDetails } from './src/screens/site/JobDetails'
+import { Labour } from './src/screens/site/Labour'
 import { SignIn } from './src/screens/SignIn'
 import { Material } from './src/screens/site/Material'
 import { Problem } from './src/screens/site/Problem'
@@ -60,10 +64,17 @@ export default function App() {
             <Stack.Screen name="Home" options={{ headerShown: false }}>
               {({ navigation }) => <Home me={me} onDone={refresh} open={(screen) => navigation.navigate(screen)} />}
             </Stack.Screen>
+            <Stack.Screen name="Me">{(props) => <MyDetails {...props} me={me} />}</Stack.Screen>
+            <Stack.Screen name="ChangePassword" options={{ headerShown: false }}>
+              {({ navigation }) => <SetPassword mobile={me.mobile_number} onCancel={navigation.goBack} onDone={async () => { await refresh(); navigation.goBack() }} />}
+            </Stack.Screen>
             {me.role === 'worker' || me.role === 'supervisor' ? (
               <>
                 <Stack.Screen name="Journeys">{(props) => <Journeys {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="StartJourney" options={{ title: 'Start a journey' }}>{(props) => <StartJourney {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Attendance" options={{ title: 'My attendance' }}>{() => <Attendance myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="JobDetails" component={JobDetails} options={{ title: 'Job details' }} />
+                <Stack.Screen name="Labour" component={Labour} options={{ title: 'Outsourced labour' }} />
                 <Stack.Screen name="Buy" options={{ title: 'Buy on site' }}>{(props) => <Buy {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Material" options={{ title: 'Material from godown' }}>{(props) => <Material {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="WorkDone" options={{ title: 'Work done' }}>{(props) => <WorkDone {...props} myId={me.id} />}</Stack.Screen>

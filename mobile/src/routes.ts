@@ -19,6 +19,11 @@ export type Routes = {
   Material: { visitId: string; jobId: string }
   Buy: { visitId: string }
   Confirm: undefined
+  Me: undefined
+  Attendance: undefined
+  ChangePassword: undefined
+  JobDetails: { jobId: string }
+  Labour: { visitId: string }
   NewJob: undefined
   AddClient: { clientId: string; clientName: string } | undefined
   WorkTypes: undefined

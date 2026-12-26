@@ -238,6 +238,21 @@ select from (values
  (expect('another supervisor sees no purchase', 6, 'select count(*) from purchases', '0'))
 ) v(x);
 
+-- job details and temporary people
+select from (values
+ (expect('a worker on the job gets its details', 4, $q$select (job_details(u(203)) ->> 'customer' is not null)::text$q$, 'true')),
+ (expect('but not of a job not given', 4, $q$select coalesce(job_details(u(213)) ->> 'customer', 'nothing')$q$, 'nothing')),
+ (expect('worker adds a temporary person', 4, $q$select coalesce((select add_outsourced(u(301), 'Raju', '', 'Mason', 800))::text, '')$q$, '')),
+ (expect('a wage is needed', 4, $q$select coalesce((select add_outsourced(u(301), 'Imran', '', 'Helper', 0))::text, '')$q$, 'refused')),
+ (expect('worker marks a half day', 4, $q$select coalesce((select mark_outsourced(u(301), (select id from outsourced_people where full_name = 'Raju'), 'half', null, 'Tiling'))::text, '')$q$, '')),
+ (expect('half day pays half', 4, $q$select wage_amount from outsourced_today(u(301)) where full_name = 'Raju'$q$, '400.00')),
+ (expect('the mark can be corrected', 4, $q$select coalesce((select mark_outsourced(u(301), (select id from outsourced_people where full_name = 'Raju'), 'hours', 6, 'Tiling'))::text, '')$q$, '')),
+ (expect('six hours pay six eighths', 3, 'select wage_amount from outsourced_attendance', '600.00')),
+ (expect('more than 8 hours is refused', 4, $q$select coalesce((select mark_outsourced(u(301), (select id from outsourced_people where full_name = 'Raju'), 'hours', 9, 'Tiling'))::text, '')$q$, 'refused')),
+ (expect('another worker cannot mark on this visit', 5, $q$select coalesce((select mark_outsourced(u(301), (select id from outsourced_people where full_name = 'Raju'), 'full', null, 'Tiling'))::text, '')$q$, 'refused')),
+ (expect('another supervisor sees no temporary people', 6, 'select count(*) from outsourced_people', '0'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);
