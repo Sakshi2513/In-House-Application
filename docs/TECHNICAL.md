@@ -173,6 +173,14 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - A supervisor confirms visits to their own job made by another supervisor's people (`confirm_visit`).
 - Not built yet: approving all clear days together, and a worker questioning a day.
 
+### Running a job
+
+- The job's supervisor or Admin finishes, holds or resumes a job; only Admin cancels it (`set_job_status`). Nothing changes while someone is at the site, and no one can arrive at a job that is not open.
+- A finished job is never edited. Re-opening creates a linked job with its own cost and a value of zero (`reopen_job`).
+- The supervisor reports extra work; Admin approves or declines it, and an approved amount is added to the job value.
+- The supervisor asks to hand a job over; Admin confirms.
+- Not built yet: the client's signature and the completion report.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -181,7 +189,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 32 migration files. Migration 32 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 33 migration files. Migration 33 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

@@ -13,6 +13,7 @@ import { AddPerson } from './src/screens/admin/AddPerson'
 import { NewJob } from './src/screens/admin/NewJob'
 import { People } from './src/screens/admin/People'
 import { Person } from './src/screens/admin/Person'
+import { Requests } from './src/screens/admin/Requests'
 import { Stock } from './src/screens/admin/Stock'
 import { Vehicles } from './src/screens/admin/Vehicles'
 import { WorkTypes } from './src/screens/admin/WorkTypes'
@@ -86,7 +87,7 @@ export default function App() {
             {me.role === 'admin' || me.role === 'supervisor' ? (
               <>
                 <Stack.Screen name="Jobs">{(props) => <Jobs {...props} canCreate={me.role === 'admin'} />}</Stack.Screen>
-                <Stack.Screen name="Job" component={Job} />
+                <Stack.Screen name="Job">{(props) => <Job {...props} myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Team">{(props) => <Team {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="Days" options={{ title: 'Days to approve' }}>{(props) => <Days {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="DayReview" component={DayReview} options={{ title: 'One day' }} />
@@ -101,6 +102,7 @@ export default function App() {
                 <Stack.Screen name="Person" component={Person} />
                 <Stack.Screen name="NewJob" component={NewJob} options={{ title: 'Create a job' }} />
                 <Stack.Screen name="AddClient" component={AddClient} options={{ title: 'Client and site' }} />
+                <Stack.Screen name="Requests" component={Requests} options={{ title: 'Extra work and handovers' }} />
                 <Stack.Screen name="Stock" component={Stock} options={{ title: 'Godown stock' }} />
                 <Stack.Screen name="Vehicles" component={Vehicles} options={{ title: 'Company vehicles' }} />
                 <Stack.Screen name="WorkTypes" component={WorkTypes} options={{ title: 'Work types' }} />

@@ -300,6 +300,30 @@ select from (values
 insert into access_results(attempt, expected, got) values
  ('the server key can read people', 'true', has_table_privilege('service_role', 'profiles', 'select')::text);
 
+-- running a job: job 203 of supervisor 3; nobody is at the site after this line
+update site_visits set left_at = greatest(arrived_at, now()) where job_id = u(203) and left_at is null;
+select from (values
+ (expect('a worker cannot finish a job', 4, $q$select coalesce((select set_job_status(u(203), 'finished', null))::text, '')$q$, 'refused')),
+ (expect('Accounts cannot hold a job', 2, $q$select coalesce((select set_job_status(u(203), 'on_hold', 'x'))::text, '')$q$, 'refused')),
+ (expect('holding needs a reason', 3, $q$select coalesce((select set_job_status(u(203), 'on_hold', ' '))::text, '')$q$, 'refused')),
+ (expect('a supervisor cannot cancel', 3, $q$select coalesce((select set_job_status(u(203), 'cancelled', 'x'))::text, '')$q$, 'refused')),
+ (expect('supervisor puts the job on hold', 3, $q$select coalesce((select set_job_status(u(203), 'on_hold', 'Client away'))::text, '')$q$, '')),
+ (expect('the history keeps the reason', 3, $q$select reason from job_status_events where to_status = 'on_hold'$q$, 'Client away')),
+ (expect('supervisor resumes it', 3, $q$select coalesce((select set_job_status(u(203), 'running', null))::text, '')$q$, '')),
+ (expect('supervisor reports extra work', 3, $q$select coalesce((select add_extra_work(u(203), 'Old pipe is leaking', 4000))::text, '')$q$, '')),
+ (expect('a supervisor cannot approve extra work', 3, $q$select coalesce((select decide_extra_work((select id from job_extras), true, null))::text, '')$q$, 'refused')),
+ (expect('declining needs a reason', 1, $q$select coalesce((select decide_extra_work((select id from job_extras), false, ''))::text, '')$q$, 'refused')),
+ (expect('Admin approves the extra work', 1, $q$select coalesce((select decide_extra_work((select id from job_extras), true, null))::text, '')$q$, '')),
+ (expect('the supervisor finishes the job', 3, $q$select coalesce((select set_job_status(u(203), 'finished', 'All done'))::text, '')$q$, '')),
+ (expect('no arrival at a finished job', 4, $q$select arrive(u(203), 18.5, 73.8, null, false)$q$, 'refused')),
+ (expect('supervisor re-opens it for a complaint', 3, $q$select coalesce((select reopen_job(u(203), 'complaint', 'Tile came loose'))::text, '')$q$, '')),
+ (expect('it cannot be re-opened twice', 3, $q$select coalesce((select reopen_job(u(203), 'complaint', 'x'))::text, '')$q$, 'refused')),
+ (expect('supervisor asks to hand over', 3, $q$select coalesce((select request_handover((select id from jobs where parent_job_id = u(203)), u(6), 'Too far'))::text, '')$q$, '')),
+ (expect('a supervisor cannot confirm a handover', 3, $q$select coalesce((select decide_handover((select id from job_handovers), true))::text, '')$q$, 'refused')),
+ (expect('Admin confirms the handover', 1, $q$select coalesce((select decide_handover((select id from job_handovers), true))::text, '')$q$, '')),
+ (expect('the new supervisor has the job', 6, $q$select count(*) from jobs where parent_job_id = u(203)$q$, '1'))
+) v(x);
+
 -- the operations tables
 select from (values
  (expect('a worker logs an app error', 4, $q$insert into error_logs(user_id, app_version, screen, message) values (u(4), '1', 'Home', 'x') returning screen$q$, 'Home')),
