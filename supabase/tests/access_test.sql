@@ -253,6 +253,23 @@ select from (values
  (expect('another supervisor sees no temporary people', 6, 'select count(*) from outsourced_people', '0'))
 ) v(x);
 
+-- approving a day: worker 4 started and ended today
+select from (values
+ (expect('the worker cannot approve own day', 4, $q$select coalesce((select review_day((select id from attendance where user_id = u(4) and work_date = current_date), true, null))::text, '')$q$, 'refused')),
+ (expect('another supervisor cannot approve it', 6, $q$select coalesce((select review_day((select id from attendance where user_id = u(4) and work_date = current_date), true, null))::text, '')$q$, 'refused')),
+ (expect('sending a day back needs a reason', 3, $q$select coalesce((select review_day((select id from attendance where user_id = u(4) and work_date = current_date), false, ' '))::text, '')$q$, 'refused')),
+ (expect('supervisor sends the day back', 3, $q$select coalesce((select review_day((select id from attendance where user_id = u(4) and work_date = current_date), false, 'Hours look wrong'))::text, '')$q$, '')),
+ (expect('the worker sees why', 4, $q$select reason from approvals where attendance_id is not null and decision = 'sent_back'$q$, 'Hours look wrong')),
+ (expect('a correction needs a reason', 3, $q$select coalesce((select correct_day((select id from attendance where user_id = u(4) and work_date = current_date), 8, ''))::text, '')$q$, 'refused')),
+ (expect('supervisor corrects the hours', 3, $q$select coalesce((select correct_day((select id from attendance where user_id = u(4) and work_date = current_date), 8, 'Forgot to end'))::text, '')$q$, '')),
+ (expect('the worker sees the change', 4, 'select new_value from attendance_edits', '8.00')),
+ (expect('supervisor approves with shares', 3, $q$select coalesce((select review_day((select id from attendance where user_id = u(4) and work_date = current_date), true, null, (select jsonb_object_agg(id, 'quarter') from (select id from site_visits where attendance_id = (select id from attendance where user_id = u(4) and work_date = current_date) order by arrived_at limit 2) x)))::text, '')$q$, '')),
+ (expect('the day is approved with the new hours', 4, $q$select approval_status || ' ' || hours_worked from attendance where work_date = current_date and user_id = u(4)$q$, 'approved 8.00')),
+ (expect('a correction after approval is marked', 3, $q$select coalesce((select correct_day((select id from attendance where user_id = u(4) and work_date = current_date), 7.5, 'Left early'))::text, '')$q$, '')),
+ (expect('marked as after approval', 1, 'select count(*) from attendance_edits where after_approval', '1')),
+ (expect('an ended day cannot be closed again', 3, $q$select coalesce((select close_day((select id from attendance where user_id = u(4) and work_date = current_date), 8, 'x'))::text, '')$q$, 'refused'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);

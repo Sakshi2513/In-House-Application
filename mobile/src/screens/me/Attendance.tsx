@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Image, View } from 'react-native'
+import { date, time } from '../../dates'
+import { decisionNames, shareNames } from '../../days'
 import { listDays, type PastDay } from '../../me'
 import { Button, Card, ErrorNote, Screen, useAction } from '../../ui'
 
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
-const checked = { pending: 'Waiting for the supervisor', approved: 'Approved', sent_back: 'Sent back' }
-
 const summary = (d: PastDay) => [
-  d.status === 'ended' ? `${d.hours_worked} hours · ${checked[d.approval_status]}` : 'Not ended',
+  d.status === 'ended' ? `${d.hours_worked} hours · ${decisionNames[d.approval_status]}` : 'Not ended',
   `${d.site_visits.length} site visits`,
 ]
 
@@ -31,7 +29,9 @@ export function Attendance({ myId }: { myId: string }) {
               <Card title="Day" lines={[
                 d.start_at ? `Started ${time(d.start_at)}${d.start_place ? ` · ${d.start_place}` : ''}` : '',
                 d.end_at ? `Ended ${time(d.end_at)}${d.end_place ? ` · ${d.end_place}` : ''}` : '',
-                ...d.site_visits.map((v) => `${v.job?.job_code ?? 'Job'}: ${time(v.arrived_at)}${v.left_at ? ` to ${time(v.left_at)}` : ''}`),
+                ...d.site_visits.map((v) => `${v.job?.job_code ?? 'Job'}: ${time(v.arrived_at)}${v.left_at ? ` to ${time(v.left_at)}` : ''}${v.day_share ? ` · ${shareNames[v.day_share]}` : ''}`),
+                ...d.attendance_edits.map((e) => `Hours ${e.old_value === null ? '' : `changed from ${e.old_value} `}to ${e.new_value}: ${e.reason}`),
+                ...d.approvals.flatMap((a) => (a.reason ? [`Supervisor: ${a.reason}`] : [])),
               ].filter(Boolean)} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {[d.start_selfie?.path, d.end_selfie?.path].map((path) => (path && data.links[path]

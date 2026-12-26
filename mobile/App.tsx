@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { loadMe, type Me } from './src/account'
 import type { Routes } from './src/routes'
 import { AddClient } from './src/screens/admin/AddClient'
+import { DayReview } from './src/screens/approve/DayReview'
+import { Days } from './src/screens/approve/Days'
 import { AddPerson } from './src/screens/admin/AddPerson'
 import { NewJob } from './src/screens/admin/NewJob'
 import { People } from './src/screens/admin/People'
@@ -86,6 +88,8 @@ export default function App() {
                 <Stack.Screen name="Jobs">{(props) => <Jobs {...props} canCreate={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Job" component={Job} />
                 <Stack.Screen name="Team">{(props) => <Team {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="Days" options={{ title: 'Days to approve' }}>{(props) => <Days {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="DayReview" component={DayReview} options={{ title: 'One day' }} />
                 <Stack.Screen name="Confirm" options={{ title: 'Purchases to confirm' }}>{() => <Confirm myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>

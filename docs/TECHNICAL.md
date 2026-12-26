@@ -33,7 +33,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | 0 | Project set-up, database review, database in a test Supabase project | Complete |
 | 1 | Sign-in and Admin basics | In progress |
 | 2 | Site worker | In progress |
-| 3 | Supervisor | Not started |
+| 3 | Supervisor | In progress |
 | 4 | Rest of Admin | Not started |
 | 5 | Accounts web app | Not started |
 | 6 | Inspection app link and old data | Not started |
@@ -165,6 +165,14 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - A person at a site adds temporary people and marks them for the day (`add_outsourced`, `mark_outsourced`). Full day pays the daily wage, half day half of it, and hours pay the share of an 8 hour day. A day cannot be changed once checked.
 - Not built yet: the supervisor's check of these days and paying them, and changing own photo, contact or bank details.
 
+### Approving days
+
+- The day's supervisor or Admin approves or sends back an ended day (`review_day`) and gives each site visit its share of the day (full, half or quarter, never more than one day together). Nobody decides their own day.
+- Hours can be corrected, also after approval, with a reason; the old value is kept and the person sees it (`correct_day`).
+- A day left open for 12 hours is closed by the supervisor with the hours actually worked (`close_day`).
+- A supervisor confirms visits to their own job made by another supervisor's people (`confirm_visit`).
+- Not built yet: approving all clear days together, and a worker questioning a day.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -173,7 +181,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 31 migration files. Migration 31 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 32 migration files. Migration 32 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |
