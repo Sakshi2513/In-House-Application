@@ -139,6 +139,12 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - "Travelled with": a name and number; only the traveller is paid.
 - Not built yet: paying (Accounts), a screen to change the rate, removing a vehicle.
 
+### Godown stock
+
+- Every signed-in person sees the items and their quantities through `stock_list()`. The stock movements stay closed.
+- Only Admin adds items and stock (`add_stock`). The database gives each item its code, and the same name and brand cannot be added twice.
+- The quantity is always the total of the movements, and it cannot go below zero.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -147,7 +153,7 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 27 migration files. Migration 27 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 28 migration files. Migration 28 still has to be applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

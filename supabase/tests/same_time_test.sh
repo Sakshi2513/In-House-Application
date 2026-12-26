@@ -7,4 +7,4 @@ echo "numbers: $(cat n*.txt | grep -c INV) given, $(cat n*.txt | sort -u | grep 
 # 48 bags left: two issues of 30 at once, only one may pass
 for i in 1 2; do q -c "begin; insert into stock_movements(item_id,kind,quantity,moved_by,moved_at) values ('00000000-0000-0000-0000-000000000400','issued',-30,'00000000-0000-0000-0000-000000000001','2027-01-05'); select pg_sleep(2); commit;" > r$i.txt 2>&1 & done; wait
 cat r1.txt r2.txt | grep ERROR; echo "stock issues refused: $(grep -l ERROR r1.txt r2.txt | wc -l) of 2"; rm r*.txt
-q -c "select 'stock left ' || quantity from v_stock_on_hand"
+q -c "select 'stock left ' || quantity from v_stock_on_hand where item_id = '00000000-0000-0000-0000-000000000400'"

@@ -238,6 +238,20 @@ select from (values
  (expect('but not in another name', 4, $q$insert into error_logs(user_id, app_version, screen, message) values (u(1), '1', 'Home', 'x') returning screen$q$, 'refused')),
  (expect('the send queue is for the server only', 1, 'select count(*) from notification_outbox', 'refused'))
 ) v(x);
+-- godown stock
+select from (values
+ (expect('Admin adds an item', 1, $q$insert into items(name, unit) values ('White cement', 'kg') returning name$q$, 'White cement')),
+ (expect('a worker cannot add an item', 4, $q$insert into items(name, unit) values ('Putty', 'kg') returning name$q$, 'refused')),
+ (expect('a worker cannot add stock', 4, $q$select coalesce((select add_stock((select id from items where name = 'White cement'), 5))::text, '')$q$, 'refused')),
+ (expect('a worker cannot read the movements', 4, 'select count(*) from stock_movements', 'refused')),
+ (expect('stock cannot be zero', 1, $q$select coalesce((select add_stock((select id from items where name = 'White cement'), 0))::text, '')$q$, 'refused')),
+ (expect('Admin adds stock', 1, $q$select coalesce((select add_stock((select id from items where name = 'White cement'), 25, 30))::text, '')$q$, ''))
+) v(x);
+select from (values
+ (expect('a worker sees the quantity', 4, $q$select quantity from stock_list() where name = 'White cement'$q$, '25.000')),
+ (expect('not signed in sees no stock', 0, 'select count(*) from stock_list()', 'refused'))
+) v(x);
+
 insert into access_results(attempt, expected, got)
  select 'every table is locked', '', coalesce(string_agg(tablename, ', ' order by tablename), '') from pg_tables where schemaname = 'public' and not rowsecurity and tablename not in ('access_results', 'results');
 

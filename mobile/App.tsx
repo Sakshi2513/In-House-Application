@@ -11,6 +11,7 @@ import { AddPerson } from './src/screens/admin/AddPerson'
 import { NewJob } from './src/screens/admin/NewJob'
 import { People } from './src/screens/admin/People'
 import { Person } from './src/screens/admin/Person'
+import { Stock } from './src/screens/admin/Stock'
 import { Vehicles } from './src/screens/admin/Vehicles'
 import { WorkTypes } from './src/screens/admin/WorkTypes'
 import { Home } from './src/screens/Home'
@@ -79,6 +80,7 @@ export default function App() {
                 <Stack.Screen name="Person" component={Person} />
                 <Stack.Screen name="NewJob" component={NewJob} options={{ title: 'Create a job' }} />
                 <Stack.Screen name="AddClient" component={AddClient} options={{ title: 'Client and site' }} />
+                <Stack.Screen name="Stock" component={Stock} options={{ title: 'Godown stock' }} />
                 <Stack.Screen name="Vehicles" component={Vehicles} options={{ title: 'Company vehicles' }} />
                 <Stack.Screen name="WorkTypes" component={WorkTypes} options={{ title: 'Work types' }} />
               </>
