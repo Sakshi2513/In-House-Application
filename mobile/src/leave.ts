@@ -11,12 +11,12 @@ export const dayTypeNames: Record<DayType, string> = {
 export const statusNames = { pending: 'Waiting', approved: 'Approved', rejected: 'Not approved' }
 
 export type Leave = {
-  id: string; leave_type: LeaveType; from_date: string; to_date: string; half_day: boolean; reason: string
+  id: string; user_id: string; leave_type: LeaveType; from_date: string; to_date: string; half_day: boolean; reason: string
   status: keyof typeof statusNames; user: { full_name: string } | null
 }
 export type NamedDay = { id: string; work_date: string; day_type: DayType; portion: number; reason: string | null; user: { full_name: string } | null }
 
-const leaveColumns = 'id, leave_type, from_date, to_date, half_day, reason, status, user:profiles!leave_requests_user_id_fk(full_name)'
+const leaveColumns = 'id, user_id, leave_type, from_date, to_date, half_day, reason, status, user:profiles!leave_requests_user_id_fk(full_name)'
 const dayColumns = 'id, work_date, day_type, portion, reason, user:profiles!day_records_user_id_fk(full_name)'
 
 export const listMyLeave = (userId: string) => ask<Leave[]>(supabase.from('leave_requests')

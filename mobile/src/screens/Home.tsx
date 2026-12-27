@@ -3,7 +3,7 @@ import { roleNames, signOut, type Me } from '../account'
 import { Button, colors, Screen } from '../ui'
 import { Today } from './Today'
 
-export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes' | 'Journeys' | 'Review' | 'Vehicles' | 'Stock' | 'Confirm' | 'Me' | 'Days' | 'Requests' | 'TeamLeave' | 'JoinRequests' | 'Float' | 'PayLabour' | 'OfficeFloat') => void }) {
+export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unknown>; open: (screen: 'People' | 'Jobs' | 'WorkTypes' | 'Journeys' | 'Review' | 'Vehicles' | 'Stock' | 'Confirm' | 'Me' | 'Days' | 'Requests' | 'TeamLeave' | 'JoinRequests' | 'Float' | 'PayLabour' | 'OfficeFloat' | 'Holidays') => void }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const marksDay = me.role === 'worker' || me.role === 'supervisor'
   const next = {
@@ -31,6 +31,7 @@ export function Home({ me, onDone, open }: { me: Me; onDone: () => Promise<unkno
           <Button label="Jobs" onPress={() => open('Jobs')} />
           <Button label="Extra work and handovers" quiet onPress={() => open('Requests')} />
           <Button label="Supervisor float" quiet onPress={() => open('OfficeFloat')} />
+          <Button label="Holidays and leave" quiet onPress={() => open('Holidays')} />
           <Button label="Godown stock" quiet onPress={() => open('Stock')} />
           <Button label="Work types" quiet onPress={() => open('WorkTypes')} />
           <Button label="Company vehicles" quiet onPress={() => open('Vehicles')} />

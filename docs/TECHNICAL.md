@@ -34,7 +34,7 @@ Each stage follows the same order: access rules, server logic, screens, tests, t
 | 1 | Sign-in and Admin basics | In progress |
 | 2 | Site worker | In progress |
 | 3 | Supervisor | Complete, except handing float to another supervisor and claims (with Accounts) |
-| 4 | Rest of Admin | Not started |
+| 4 | Rest of Admin | In progress |
 | 5 | Accounts web app | Not started |
 | 6 | Inspection app link and old data | Not started |
 | 7 | Testing and security | Not started |
@@ -185,7 +185,6 @@ A switched-off person sees nothing. Tables of later stages are closed. Server ac
 
 - A site worker or supervisor asks for leave or comp off (`ask_leave`); the supervisor, or Admin for a supervisor, approves or rejects it (`decide_leave`). Approval records each day, leaving out the weekly off and company holidays.
 - The supervisor or Admin names a day that was not worked for one person or the whole team (`record_day`), with a reason. A day that was worked cannot be named as a full day.
-- Not built yet: the number of leave days left (Admin has no screen to set the yearly allowance).
 
 ### Working on another job
 
@@ -201,6 +200,11 @@ The app records the money; it is handed over outside the app.
 - The supervisor corrects a day's wage (`set_wage`), pays one person's unpaid days on a job in cash (`pay_outsourced`) and can undo a payment with a reason (`undo_payment`).
 - Not built yet: handing float over to another supervisor, and claiming own money back (with Accounts).
 
+### Holidays and leave allowance
+
+- Admin adds holidays and can remove one that has not passed. A date that becomes a holiday is no longer counted as leave.
+- Admin sets each person's weekly off, and their leave and comp off days for a year (`set_leave_setup`). Days left are those figures less the days recorded as leave or comp off (`v_leave_balance`); asking for more than is left is not blocked.
+
 ### Designed but not built
 - Access rules for attendance, material, journeys, money, salary and billing (added in their stages).
 - Encryption of bank account numbers and PAN.
@@ -209,7 +213,7 @@ The app records the money; it is handed over outside the app.
 - Server functions for payroll, approvals and money actions.
 
 ### Testing
-`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 36 migration files. All of them are applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
+`supabase/tests/run.sh` builds the database on a throwaway PostgreSQL 17 and runs the rule tests. On 2026-12-26 the rule tests, the access and sign-in checks and the simultaneous-entry test passed with all 37 migration files. All of them are applied to the Supabase project (Mumbai, free plan). Change the database only with new migration files, using `npx supabase db push --remote`.
 
 ## 5. Open points
 | Point | Detail |

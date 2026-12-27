@@ -11,6 +11,8 @@ import { DayReview } from './src/screens/approve/DayReview'
 import { Days } from './src/screens/approve/Days'
 import { JoinRequests } from './src/screens/approve/JoinRequests'
 import { TeamLeave } from './src/screens/approve/TeamLeave'
+import { Holidays } from './src/screens/admin/Holidays'
+import { PersonLeave } from './src/screens/admin/PersonLeave'
 import { AddPerson } from './src/screens/admin/AddPerson'
 import { NewJob } from './src/screens/admin/NewJob'
 import { People } from './src/screens/admin/People'
@@ -111,6 +113,8 @@ export default function App() {
                 <Stack.Screen name="ReturnFloat" options={{ title: 'Return money' }}>{(props) => <ReturnFloat {...props} myId={me.id} />}</Stack.Screen>
                 <Stack.Screen name="PayLabour" component={PayLabour} options={{ title: 'Pay outsourced labour' }} />
                 <Stack.Screen name="OfficeFloat" component={OfficeFloat} options={{ title: 'Supervisor float' }} />
+                <Stack.Screen name="Holidays" options={{ title: 'Holidays and leave' }}>{(props) => <Holidays {...props} myId={me.id} />}</Stack.Screen>
+                <Stack.Screen name="PersonLeave" component={PersonLeave} options={{ title: 'Leave and weekly off' }} />
                 <Stack.Screen name="Confirm" options={{ title: 'Purchases to confirm' }}>{() => <Confirm myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
                 <Stack.Screen name="Review" options={{ title: 'Journeys to approve' }}>{() => <Review myId={me.id} isAdmin={me.role === 'admin'} />}</Stack.Screen>
               </>

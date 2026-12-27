@@ -19,6 +19,8 @@ export type Routes = {
   Material: { visitId: string; jobId: string }
   Buy: { visitId: string }
   Confirm: undefined
+  Holidays: undefined
+  PersonLeave: { id: string; name: string }
   Float: undefined
   AskFloat: undefined
   SpendFloat: undefined

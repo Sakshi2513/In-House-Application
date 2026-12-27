@@ -338,6 +338,19 @@ select from (values
  (expect('it came out of the float', 3, $q$select balance from float_summary() where supervisor_id = u(3)$q$, '8700.00'))
 ) v(x);
 
+-- holidays and leave allowance: worker 4 has two approved leave days in March 2027
+select from (values
+ (expect('a supervisor cannot set the allowance', 3, $q$select coalesce((select set_leave_setup(u(4), 0, 2027, 18, 0))::text, '')$q$, 'refused')),
+ (expect('Admin sets weekly off and leave', 1, $q$select coalesce((select set_leave_setup(u(4), 0, 2027, 18, 2))::text, '')$q$, '')),
+ (expect('the leave taken is counted', 4, $q$select leave_left from v_leave_balance where user_id = u(4) and year = 2027$q$, '16.00')),
+ (expect('another worker sees no balance', 5, 'select count(*) from v_leave_balance where user_id = u(4)', '0')),
+ (expect('a worker cannot add a holiday', 4, $q$with x as (insert into holidays(holiday_date, name, added_by) values ('2027-03-02', 'Holi', u(4)) returning 1) select count(*) from x$q$, 'refused')),
+ (expect('Admin adds a holiday', 1, $q$with x as (insert into holidays(holiday_date, name, added_by) values ('2027-03-02', 'Holi', u(1)) returning 1) select count(*) from x$q$, '1')),
+ (expect('that day is no longer leave', 4, $q$select leave_left from v_leave_balance where user_id = u(4) and year = 2027$q$, '17.00')),
+ (expect('a worker cannot remove a holiday', 4, $q$with x as (delete from holidays where holiday_date = '2027-03-02' returning 1) select count(*) from x$q$, '0')),
+ (expect('Admin removes a coming holiday', 1, $q$with x as (delete from holidays where holiday_date = '2027-03-02' returning 1) select count(*) from x$q$, '1'))
+) v(x);
+
 -- today supervisor 6 covers for supervisor 3; worker 5 is switched off
 insert into supervisor_cover(supervisor_id, cover_id, from_date, to_date, set_by) values (u(3), u(6), current_date, current_date, u(1));
 update profiles set is_active = false where id = u(5);
